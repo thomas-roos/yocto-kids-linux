@@ -6,9 +6,8 @@ SECTION = "games"
 LICENSE = "GPL-3.0-or-later"
 LIC_FILES_CHKSUM = "file://COPYING;md5=d32239bcb673463ab874e80d47fae504"
 
-# To be submitted to meta-games (https://github.com/cazfi/meta-games), remove it here
-# once it is merged. The layer itself cannot be used: its layer.conf is in the old
-# format, which bitbake master no longer reads.
+# Sent to meta-games: https://github.com/cazfi/meta-games/pull/69. Remove it here once it
+# is merged and the layer is used.
 
 DEPENDS = "boost libpng libsdl libsdl-image libsdl-mixer virtual/libiconv"
 

@@ -6,9 +6,8 @@ SECTION = "libs"
 LICENSE = "Zlib"
 LIC_FILES_CHKSUM = "file://COPYING;md5=e04e1feb331457e9da15e0c88d0e8097"
 
-# To be submitted to meta-games (https://github.com/cazfi/meta-games), remove it here
-# once it is merged. The layer itself cannot be used: its layer.conf is in the old
-# format, which bitbake master no longer reads.
+# Sent to meta-games: https://github.com/cazfi/meta-games/pull/69. Remove it here once it
+# is merged and the layer is used.
 
 DEPENDS = "virtual/libsdl2"
 

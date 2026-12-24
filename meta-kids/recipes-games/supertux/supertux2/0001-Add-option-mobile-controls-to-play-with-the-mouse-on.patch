@@ -10,7 +10,7 @@ play with a touchscreen or have only a mouse.
 A mouse can press just one button on the screen at a time, so running and
 jumping together is not possible. Let its right button jump.
 
-Upstream-Status: Pending
+Upstream-Status: Submitted [https://github.com/SuperTux/supertux/pull/3989]
 Signed-off-by: Thomas Roos <thomas@roosesweb.de>
 ---
  src/control/mobile_controller.cpp       | 5 +++++

@@ -107,3 +107,15 @@ meta-unkernel.
 - Browser: `--new-window` opens a second, empty window on a fresh start. GTK shows a
   minimize button, and without a task bar a minimized window is lost. The tests must close
   programs with the mouse: `killall` hides such problems.
+
+## Sent to other projects
+
+| Change | Where | State |
+|---|---|---|
+| SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | open |
+| Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | open |
+| `libimagequant` 4.4.1 (Rust, here still 2.18 in C) | openembedded-devel mailing list | not sent yet |
+| Crate versions with `+`, replaces `kids-sources.bbclass` | bitbake-devel mailing list | not sent yet |
+
+- BitBake: patches written with AI need the line `AI-Generated:`, and only the person who
+  sends them may add `Signed-off-by` (see AGENTS.md there).

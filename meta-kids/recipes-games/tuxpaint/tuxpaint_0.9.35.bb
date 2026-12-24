@@ -6,9 +6,8 @@ SECTION = "games"
 LICENSE = "GPL-2.0-or-later"
 LIC_FILES_CHKSUM = "file://docs/COPYING.txt;md5=45224a3425afca2a32abbc76992af46f"
 
-# To be submitted to meta-games (https://github.com/cazfi/meta-games), remove it here
-# once it is merged. The layer itself cannot be used: its layer.conf is in the old
-# format, which bitbake master no longer reads.
+# Sent to meta-games: https://github.com/cazfi/meta-games/pull/69. Remove it here once it
+# is merged and the layer is used.
 
 DEPENDS = "\
     cairo fribidi gperf-native imagemagick-native libimagequant libpaper libpng librsvg \

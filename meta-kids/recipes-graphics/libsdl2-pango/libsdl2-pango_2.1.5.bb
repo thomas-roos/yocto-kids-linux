@@ -5,9 +5,8 @@ SECTION = "libs"
 LICENSE = "LGPL-2.1-or-later"
 LIC_FILES_CHKSUM = "file://COPYING;md5=7fbc338309ac38fefcd64b04bb903e34"
 
-# To be submitted to meta-games (https://github.com/cazfi/meta-games), remove it here
-# once it is merged. The layer itself cannot be used: its layer.conf is in the old
-# format, which bitbake master no longer reads.
+# Sent to meta-games: https://github.com/cazfi/meta-games/pull/69. Remove it here once it
+# is merged and the layer is used.
 
 DEPENDS = "pango virtual/libsdl2"
 
