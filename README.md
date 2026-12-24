@@ -50,9 +50,25 @@ back at the end.
 Then plug it into the laptop, switch on, open the boot menu (often F12, F9 or Esc) and
 choose the USB stick.
 
-## Wi-Fi
+## Settings
 
-The Wi-Fi is set up with a text file on the stick:
+The small gear in the corner of the menu opens the settings. A sum such as 7 × 8 keeps
+small children out; it is not a real lock.
+
+![The Wi-Fi page of the settings](docs/settings.png)
+
+- **Wi-Fi**: search, choose a network, type the password.
+- **Sound**: volume and a test sound. The volume keys of the laptop work, too.
+- **Keyboard**: choose the language.
+- **Screen**: a smaller size has larger letters and is faster on an old PC. Without a "Yes"
+  the old size comes back after 15 seconds.
+- **Help**: save a report on the stick to find errors (it has the names of the Wi-Fi
+  networks nearby, but no passwords), or open a console. **The console has all rights: it
+  can also delete the disk of the laptop.**
+
+## Wi-Fi with a text file
+
+The Wi-Fi can also be set up before the first start, with a text file on the stick:
 
 1. Plug the stick into any PC. Open the small drive `boot`. (Windows may offer to format
    the other part of the stick: do not do that.)
@@ -80,7 +96,7 @@ Example with several networks, at home, at the grandparents, and one without a p
     }
 
 The laptop takes a network that is in reach. With more than one in reach, the highest
-`priority` wins. Capital and small letters matter. The password is on the stick as plain
+`priority` wins. The password is on the stick as plain
 text: whoever has the stick can read it. All options:
 [wpa_supplicant.conf](https://w1.fi/cgit/hostap/plain/wpa_supplicant/wpa_supplicant.conf).
 
@@ -89,7 +105,7 @@ driver b43, and Intel PRO/Wireless 2100 and 2200. Their firmware may not be shar
 
 ## Keyboard
 
-The keyboard is German. For another one, change `keyboard.conf` on the small drive `boot`
+The keyboard is German. For another one, use the settings or change `keyboard.conf` on the small drive `boot`
 of the stick, in the same way as the Wi-Fi:
 
     layout=us
@@ -106,6 +122,7 @@ French. With a layout that does not exist, the keyboard stays German.
     scripts/build.sh qemu kids-image-dev  # for tests: root without a password
     scripts/vm.py                         # try the image in QEMU
     tests/usb-stick.py                    # test it, needs kids-image-dev
+    tests/settings.py                     # test the settings, needs kids-image-dev
     tests/ptest.py                        # tests of the recipes, needs kids-image-ptest
 
 `scripts/setup.sh unkernel` and `scripts/build.sh unkernel kids-image-dev` build the same

@@ -108,6 +108,24 @@ meta-unkernel.
   minimize button, and without a task bar a minimized window is lost. The tests must close
   programs with the mouse: `killall` hides such problems.
 
+## First real laptop (Toshiba Satellite Pro L350): what cost time
+
+- Sound was very quiet: `Master` and `Speaker` at 75 % each add up to -32 dB. Only one
+  control is for the volume now, the others stay at 0 dB.
+- Wi-Fi: "Kids" and "kids" are two networks, and wpa_supplicant says nothing if a name is
+  not in reach. kids-wifi now takes a name that differs only in upper and lower case.
+- The driver for the keys of Toshiba needs `CONFIG_IIO`; without it the option is dropped
+  without a warning.
+- The log is gone after switching off. The settings save it as `report.txt` on the stick.
+- Switched off the hard way, the file system can be damaged. With `fsck.repair=yes` it is
+  repaired at the next start; the laptop then starts a second time by itself.
+- After a repair, stopping waited 90 seconds for a stuck process in front of a black
+  screen. The limit is 10 seconds now (`kids-system.conf`).
+- openbox of meta-oe is built without `xrandr`: windows keep their size when the screen
+  changes. It is switched on in `kids.conf`.
+- The ptest image has coreutils, the real one only busybox: `head -c` was missing there.
+  Test with `kids-image-dev`, too.
+
 ## Sent to other projects
 
 | Change | Where | State |
