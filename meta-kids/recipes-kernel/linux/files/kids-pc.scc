@@ -1,0 +1,4 @@
+define KFEATURE_DESCRIPTION "Drivers for old PCs and laptops"
+define KFEATURE_COMPATIBILITY board
+
+kconf hardware kids-pc.cfg
