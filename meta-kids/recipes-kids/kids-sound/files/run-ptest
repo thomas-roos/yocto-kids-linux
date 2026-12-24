@@ -1,0 +1,43 @@
+#!/bin/sh
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+export KIDS_ASOUND="$dir/asound" KIDS_ASOUND_CONF="$dir/conf"
+
+check() {
+    name=$1
+    shift
+    if "$@"; then echo "PASS: $name"; else echo "FAIL: $name"; fi
+}
+
+# card number, device, name
+pcm() {
+    mkdir -p "$KIDS_ASOUND/card$1/pcm$2p"
+    printf 'card: %s\ndevice: %s\nid: %s\nname: %s\n' "$1" "$2" "$3" "$3" \
+        > "$KIDS_ASOUND/card$1/pcm$2p/info"
+}
+is_card() {
+    kids-sound
+    grep -qx "defaults.pcm.card $1" "$KIDS_ASOUND_CONF"
+}
+
+kids-sound
+check "no card" [ ! -e "$KIDS_ASOUND_CONF" ]
+pcm 0 3 "HDMI 0"
+check "only HDMI" is_card 0
+pcm 1 0 "ALC269VC Analog"
+check "loudspeakers before HDMI" is_card 1
+pcm 1 1 "ALC269VC Digital"
+check "digital output of the same card" is_card 1
+rm -r "$KIDS_ASOUND"
+pcm 0 0 "Intel ICH"
+pcm 1 0 "USB Audio"
+check "first of two normal cards" is_card 0
+
+unset KIDS_ASOUND KIDS_ASOUND_CONF
+if [ -e /proc/asound/card0 ]; then
+    check "udev ran it" grep -q "defaults.pcm.card" /run/kids-sound.conf
+    check "the sound is on" sh -c 'amixer sget Master | grep -q "\[on\]"'
+    check "the sound is not turned down" sh -c '! amixer sget Master | grep -q "\[0%\]"'
+else
+    echo "SKIP: no sound card"
+fi

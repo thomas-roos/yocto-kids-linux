@@ -1,0 +1,30 @@
+#!/bin/sh
+# Called by udev for every sound card, once the card is ready:
+#   kids-sound NUMBER
+# Turns the card on and makes the card with the loudspeakers the normal one.
+# Tests use other folders: KIDS_ASOUND, KIDS_ASOUND_CONF
+cards=${KIDS_ASOUND:-/proc/asound} conf=${KIDS_ASOUND_CONF:-/run/kids-sound.conf}
+
+if [ -n "$1" ]; then
+    # Settings of ALSA for this chip, then louder. Many chips start muted, and not every
+    # chip has all of these.
+    alsactl init "$1" > /dev/null 2>&1
+    for control in Master "Master Mono" PCM Speaker "Bass Speaker" Headphone Front; do
+        amixer -q -c "$1" sset "$control" 80% unmute 2> /dev/null
+    done
+fi
+
+# ALSA takes card 0. On many laptops that is HDMI or DisplayPort, and nothing is heard.
+best=
+for info in "$cards"/card[0-9]*/pcm*p/info; do
+    [ -r "$info" ] || continue
+    card=$(sed -n 's/^card: //p' "$info")
+    if ! grep -qE '^(id|name): .*(HDMI|DisplayPort|DP|Digital|IEC958|S/PDIF)' "$info"; then
+        best=$card
+        break
+    fi
+    [ -n "$best" ] || best=$card
+done
+[ -n "$best" ] || exit 0
+printf 'defaults.pcm.card %s\ndefaults.ctl.card %s\n' "$best" "$best" > "$conf.$$"
+mv "$conf.$$" "$conf"

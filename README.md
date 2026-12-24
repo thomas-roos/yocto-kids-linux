@@ -20,7 +20,7 @@ The stick does not change the disk of the laptop.
 Everything on the stick is lost. Find its name first:
 
     ls /dev/disk/by-id/ | grep usb
-    sudo scripts/write-usb.sh release/kids-linux-usb-0.1.2.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
+    sudo scripts/write-usb.sh release/kids-linux-usb-0.1.3.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
 
 Then plug it into the laptop, switch on, open the boot menu (often F12, F9 or Esc) and
 choose the USB stick.

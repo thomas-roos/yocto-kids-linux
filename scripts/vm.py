@@ -21,7 +21,7 @@ DEPLOY = REPO / "bitbake-builds/qemu/build/tmp/deploy/images/qemux86-64"
 
 
 class VM:
-    def __init__(self, image="kids-image-dev", memory=1024, gui=False, tcg=False):
+    def __init__(self, image="kids-image-dev", memory=1024, gui=False, tcg=False, sound="AC97"):
         self.dir = tempfile.TemporaryDirectory(prefix="kids-", dir="/var/tmp")
         self.path = pathlib.Path(self.dir.name)
         self.log = ""
@@ -37,7 +37,9 @@ class VM:
             "-drive", f"if=none,id=stick,format=qcow2,file={disk}",
             "-device", "usb-storage,bus=ehci.0,drive=stick,bootindex=1",
             "-device", "usb-tablet", "-vga", "std",
-            "-audiodev", f"{'pipewire' if gui else 'none'},id=snd", "-device", "AC97,audiodev=snd",
+            # Without a window the sound goes to a file, for the tests
+            "-audiodev", "pipewire,id=snd" if gui else f"wav,id=snd,path={self.path}/sound.wav",
+            *sum((["-device", d if d == "intel-hda" else f"{d},audiodev=snd"] for d in sound.split("+")), []),
             "-nic", "user,model=e1000",
             "-display", "gtk" if gui else "none",
             "-serial", f"unix:{self.path}/serial,server=on,wait=off",
@@ -104,6 +106,14 @@ class VM:
         self.serial.sendall(f"echo BEG''IN; {{ {command}\n}} 2>&1; echo EN''D $?\n".encode())
         found = self.wait(r"BEGIN\r?\n(.*?)END (\d+)\r?\n", timeout, start)
         return int(found[2]), found[1].replace("\r", "").strip()
+
+    def loudness(self):
+        """Loudest sample (0 to 32767) since the last call."""
+        data = (self.path / "sound.wav").read_bytes()
+        data = data[max(44, getattr(self, "heard", 44)):]
+        self.heard = getattr(self, "heard", 44) + len(data)
+        samples = memoryview(data[:len(data) // 2 * 2]).cast("h")
+        return max((abs(v) for v in samples), default=0)
 
     def move(self, x, y):
         """Move the pointer to a place given in parts of the screen (0 to 1)."""

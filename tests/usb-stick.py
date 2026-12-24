@@ -59,6 +59,12 @@ with VM("kids-image-dev", tcg=TCG) as vm:
         label = name if spot != spots[-1] else "internet"
         vm.click(*spot)
         time.sleep(tiles[name] * SLOW)
+        if name in ("tuxpaint", "pingus", "supertux2"):
+            for _ in range(20):
+                if loud := vm.loudness():
+                    break
+                time.sleep(0.5)
+            check(loud > 1000, f"sound of {label}", f"loudest sample {loud}")
         vm.picture(OUT / f"{label}.png")
         code, out = vm.run(f"pgrep -l {name}")
         check(code == 0, f"{label} starts with a click", out)

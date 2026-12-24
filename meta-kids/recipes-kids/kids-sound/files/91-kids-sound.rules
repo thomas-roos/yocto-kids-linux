@@ -1,0 +1,3 @@
+# After 90-alsa-restore.rules. The control device comes last, when the card is ready: on
+# a slow laptop that can be after the start of the menu.
+ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", RUN+="/usr/bin/kids-sound $attr{device/number}"

@@ -101,3 +101,6 @@ meta-unkernel.
   that removes the device, and then D-Bus, the browser and the Wi-Fi fail. It also reports
   success for a layout that does not exist. So kids-keyboard looks into the files of
   xkeyboard-config instead.
+- Sound: ALSA uses card 0, on many laptops HDMI, and the card can be ready after the start
+  of the menu. udev runs kids-sound for each card. The tests record the sound of QEMU, as
+  a running sound card alone does not tell that something is heard.

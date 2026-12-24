@@ -62,7 +62,7 @@ KIDS_FIRMWARE = "\
     linux-firmware-rtl8822 \
     wireless-regdb-static \
 "
-IMAGE_INSTALL:append:x86-64 = " kernel-modules kids-keyboard kids-wifi ${KIDS_FIRMWARE}"
+IMAGE_INSTALL:append:x86-64 = " kernel-modules kids-keyboard kids-sound kids-wifi ${KIDS_FIRMWARE}"
 
 # The text files for the keyboard and the Wi-Fi. wic cannot add files to this kind of boot partition.
 # It is the first one and starts at 1 MiB (--align 1024 in kids-usb.wks.in).
