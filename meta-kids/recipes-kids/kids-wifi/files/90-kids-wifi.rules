@@ -1,0 +1,3 @@
+# Every Wi-Fi card, whatever its name is, also one that is plugged in later. After
+# 80-net-setup-link.rules, which gives the card its final name (wlan0 becomes wlp2s0).
+ACTION!="remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", TAG+="systemd", ENV{SYSTEMD_WANTS}+="kids-wifi@$name.service"

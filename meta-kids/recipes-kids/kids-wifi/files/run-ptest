@@ -1,0 +1,56 @@
+#!/bin/sh
+# Two simulated Wi-Fi cards: one is the router, the other one connects to it with a
+# text file as an editor on Windows writes it.
+result() {
+    if [ "$1" -eq 0 ]; then echo "PASS: $2"; else echo "FAIL: $2"; failed=1; fi
+}
+failed=0
+dir=$(mktemp -d)
+saved=
+[ -e /boot/wpa_supplicant.conf ] && saved=$dir/saved && cp /boot/wpa_supplicant.conf "$saved"
+
+cleanup() {
+    systemctl stop 'kids-wifi@*'
+    [ -s "$dir/router.pid" ] && kill "$(cat "$dir/router.pid")"
+    modprobe -r mac80211_hwsim
+    rm -f /boot/wpa_supplicant.conf /run/systemd/network/10-router.network
+    [ -n "$saved" ] && cp "$saved" /boot/wpa_supplicant.conf
+    rm -rf "$dir"
+}
+trap cleanup EXIT
+
+rm -f /boot/wpa_supplicant.conf
+modprobe mac80211_hwsim radios=2 || { echo "SKIP: no simulated Wi-Fi in this kernel"; exit 0; }
+sleep 2
+# shellcheck disable=SC2046 # one word for each card
+set -- $(for i in /sys/class/net/*/phy80211; do basename "$(dirname "$i")"; done)
+router=$1 laptop=$2
+
+printf '[Match]\nName=%s\n[Network]\nAddress=192.168.77.1/24\nDHCPServer=yes\n' "$router" \
+    > /run/systemd/network/10-router.network
+networkctl reload
+printf 'network={\n mode=2\n frequency=2437\n ssid="Kinder WLAN"\n key_mgmt=WPA-PSK\n psk="geheim # 123"\n}\n' \
+    > "$dir/router.conf"
+wpa_supplicant -B -P "$dir/router.pid" -i "$router" -c "$dir/router.conf" > "$dir/log"
+result $? "router"
+
+# The first network is not in reach
+printf '\357\273\277# Wi-Fi\r\nnetwork={\r\n ssid="Oma"\r\n psk="12345678"\r\n priority=2\r\n}\r\nnetwork={\r\n ssid="Kinder WLAN"\r\n psk="geheim # 123"\r\n priority=1\r\n}\r\n' \
+    > /boot/wpa_supplicant.conf
+systemctl start "kids-wifi@$laptop"
+result $? "service"
+
+i=0
+while [ $i -lt 30 ]; do
+    networkctl status "$laptop" --no-pager | grep -q '192\.168\.77\.' && break
+    i=$((i + 1))
+    sleep 1
+done
+networkctl status "$laptop" --no-pager | grep -q 'Address: 192\.168\.77\.'
+result $? "connected to the network in reach and got an address"
+
+test "$(stat -c %a "/run/kids-wifi-$laptop")" = 700
+result $? "only root can read the password"
+test "$(stat -c %a /boot)" = 700
+result $? "only root can read the text file"
+exit $failed

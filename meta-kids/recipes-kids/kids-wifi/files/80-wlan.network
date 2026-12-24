@@ -1,0 +1,9 @@
+[Match]
+Type=wlan
+
+[Network]
+DHCP=yes
+
+[DHCP]
+RouteMetric=20
+ClientIdentifier=mac
