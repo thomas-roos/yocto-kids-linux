@@ -1,0 +1,586 @@
+// SPDX-License-Identifier: MIT
+/*
+ * Full-screen start menu for kids: big pictures, one click starts a game.
+ *
+ * It only draws when something changes, so an old PC keeps its CPU time for the
+ * game. While a game runs, a small "home" button lies on top of it for games
+ * that cannot be left with the mouse.
+ */
+#include <errno.h>
+#include <signal.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <X11/Xlib.h>
+
+#include "SDL.h"
+#include "SDL_image.h"
+#include "SDL_ttf.h"
+
+#define MAX_APPS 24
+#define HOME_SIZE 48
+#define HOME_POLL_MS 200
+#define KILL_AFTER_MS 4000
+#define DOUBLE_CLICK_MS 400
+
+#ifndef DATADIR
+#define DATADIR "/usr/share/kids-launcher"
+#endif
+#ifndef CONFIG
+#define CONFIG "/etc/kids-launcher.conf"
+#endif
+#ifndef FONT
+#define FONT "/usr/share/fonts/ttf/LiberationSans-Bold.ttf"
+#endif
+#define POWEROFF "/run/kids/poweroff"
+
+struct app {
+	char name[64];
+	char icon[256];
+	char command[512];
+	bool home;
+	SDL_Texture *picture, *label;
+	int label_w, label_h;
+	SDL_Rect tile;
+};
+
+static struct app apps[MAX_APPS];
+static int napps;
+static SDL_Window *window;
+static SDL_Renderer *ren;
+static SDL_Texture *background, *power, *yes, *no;
+static SDL_Rect power_rect, yes_rect, no_rect;
+static TTF_Font *font;
+static int width, height;
+static bool asking;		/* the "switch off?" question is shown */
+static pid_t child;
+static int running = -1;	/* index of the app that runs */
+
+/* ---- configuration ---- */
+
+static char *trim(char *s)
+{
+	char *end;
+
+	while (*s == ' ' || *s == '\t')
+		s++;
+	end = s + strlen(s);
+	while (end > s && strchr(" \t\r\n", end[-1]))
+		*--end = 0;
+	return s;
+}
+
+static bool in_path(const char *command)
+{
+	char name[256], file[1024];
+	const char *path = getenv("PATH");
+	size_t len = strcspn(command, " ");
+
+	if (len == 0 || len >= sizeof(name))
+		return false;
+	memcpy(name, command, len);
+	name[len] = 0;
+	if (strchr(name, '/'))
+		return access(name, X_OK) == 0;
+	while (path && *path) {
+		size_t n = strcspn(path, ":");
+
+		snprintf(file, sizeof(file), "%.*s/%s", (int)n, path, name);
+		if (access(file, X_OK) == 0)
+			return true;
+		path += n + (path[n] == ':');
+	}
+	return false;
+}
+
+/* Line: name | picture | home button (yes/no) | command. Returns the errors. */
+static int read_config(const char *file, bool all)
+{
+	FILE *f = fopen(file, "r");
+	char line[1024];
+	int nr = 0, errors = 0;
+
+	if (!f) {
+		fprintf(stderr, "%s: %s\n", file, strerror(errno));
+		return 1;
+	}
+	while (fgets(line, sizeof(line), f)) {
+		char *field[4], *p = trim(line);
+		int i;
+
+		nr++;
+		if (*p == 0 || *p == '#')
+			continue;
+		for (i = 0; i < 4 && p; i++) {
+			field[i] = p;
+			/* the command may contain a pipe */
+			p = i < 3 ? strchr(p, '|') : NULL;
+			if (p)
+				*p++ = 0;
+			field[i] = trim(field[i]);
+		}
+		if (i < 4 || !*field[0] || !*field[3] || napps == MAX_APPS ||
+		    (strcmp(field[2], "yes") && strcmp(field[2], "no"))) {
+			fprintf(stderr, "%s:%d: not valid\n", file, nr);
+			errors++;
+			continue;
+		}
+		/* A game that is not in this image gets no picture */
+		if (!all && !in_path(field[3]))
+			continue;
+		snprintf(apps[napps].name, sizeof(apps[napps].name), "%s", field[0]);
+		snprintf(apps[napps].icon, sizeof(apps[napps].icon), "%s", field[1]);
+		apps[napps].home = field[2][0] == 'y';
+		snprintf(apps[napps].command, sizeof(apps[napps].command), "%s", field[3]);
+		napps++;
+	}
+	fclose(f);
+	return errors;
+}
+
+/* ---- pictures ---- */
+
+static SDL_Surface *load_surface(const char *file, int size)
+{
+	char path[512];
+	const char *dot = strrchr(file, '.');
+	SDL_Surface *s, *scaled;
+	SDL_RWops *rw;
+	SDL_Rect to;
+
+	snprintf(path, sizeof(path), "%s%s", file[0] == '/' ? "" : DATADIR "/", file);
+	if (dot && !strcmp(dot, ".svg")) {
+		rw = SDL_RWFromFile(path, "rb");
+		s = rw ? IMG_LoadSizedSVG_RW(rw, size, size) : NULL;
+		if (rw)
+			SDL_RWclose(rw);
+		if (!s)
+			fprintf(stderr, "%s: %s\n", path, SDL_GetError());
+		return s;
+	}
+	s = IMG_Load(path);
+	if (!s) {
+		fprintf(stderr, "%s: %s\n", path, IMG_GetError());
+		return NULL;
+	}
+	/* Scale once here instead of in every frame */
+	scaled = SDL_ConvertSurfaceFormat(s, SDL_PIXELFORMAT_ARGB8888, 0);
+	SDL_FreeSurface(s);
+	s = SDL_CreateRGBSurfaceWithFormat(0, size, size, 32, SDL_PIXELFORMAT_ARGB8888);
+	if (scaled->w > scaled->h)
+		to = (SDL_Rect){0, 0, size, size * scaled->h / scaled->w};
+	else
+		to = (SDL_Rect){0, 0, size * scaled->w / scaled->h, size};
+	to.x = (size - to.w) / 2;
+	to.y = (size - to.h) / 2;
+	SDL_SetSurfaceBlendMode(scaled, SDL_BLENDMODE_NONE);
+	SDL_SoftStretchLinear(scaled, NULL, s, &to);
+	SDL_FreeSurface(scaled);
+	return s;
+}
+
+static SDL_Texture *to_texture(SDL_Surface *s)
+{
+	SDL_Texture *t = s ? SDL_CreateTextureFromSurface(ren, s) : NULL;
+
+	SDL_FreeSurface(s);
+	if (t)
+		SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+	return t;
+}
+
+/* A round rectangle, row by row */
+static void round_box(SDL_Rect r, int radius, SDL_Color c)
+{
+	int y;
+
+	SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, c.a);
+	for (y = 0; y < r.h; y++) {
+		int d = y < radius ? radius - y : y >= r.h - radius ? y - (r.h - radius) + 1 : 0;
+		int in = d ? radius - (int)SDL_sqrt(radius * radius - d * d) : 0;
+
+		SDL_RenderDrawLine(ren, r.x + in, r.y + y, r.x + r.w - 1 - in, r.y + y);
+	}
+}
+
+/* Sky, sun and hills, drawn once into a texture */
+static void make_background(void)
+{
+	int x, y;
+
+	background = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, width, height);
+	SDL_SetRenderTarget(ren, background);
+	SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+	for (y = 0; y < height; y++) {
+		SDL_SetRenderDrawColor(ren, 70 + 130 * y / height, 165 + 65 * y / height, 235 + 15 * y / height, 255);
+		SDL_RenderDrawLine(ren, 0, y, width, y);
+	}
+	round_box((SDL_Rect){width - height / 4, -height / 12, height / 4, height / 4}, height / 8,
+		  (SDL_Color){255, 220, 90, 255});
+	for (x = 0; x < width; x++) {
+		double p = (double)x / width;
+		int back = height * (0.80 - 0.06 * SDL_sin(p * 7 + 1));
+		int front = height * (0.90 - 0.05 * SDL_sin(p * 5 + 3));
+
+		SDL_SetRenderDrawColor(ren, 130, 205, 105, 255);
+		SDL_RenderDrawLine(ren, x, back, x, height);
+		SDL_SetRenderDrawColor(ren, 95, 180, 80, 255);
+		SDL_RenderDrawLine(ren, x, front, x, height);
+	}
+	SDL_SetRenderTarget(ren, NULL);
+}
+
+/* Put the tiles into the grid that allows the biggest pictures */
+static void layout(void)
+{
+	int cols, best = 1, size = 0, tile_h, gap, i;
+	int bar = height / 8;
+
+	for (cols = 1; cols <= (napps ? napps : 1); cols++) {
+		int rows = (napps + cols - 1) / cols;
+		int w = width * 10 / (cols * 12 + 2);
+		int h = rows ? (height - bar) * 10 / (rows * 14 + 2) : 0;
+		int s = w < h ? w : h;
+
+		if (s > size) {
+			size = s;
+			best = cols;
+		}
+	}
+	if (size > height / 3)
+		size = height / 3;
+	gap = size / 5;
+	tile_h = size * 6 / 5;
+	for (i = 0; i < napps; i++) {
+		int rows = (napps + best - 1) / best, row = i / best;
+		int in_row = row == rows - 1 ? napps - row * best : best;
+		int left = (width - in_row * size - (in_row - 1) * gap) / 2;
+		int top = (height - bar - rows * tile_h - (rows - 1) * gap) / 2;
+
+		apps[i].tile = (SDL_Rect){left + (i % best) * (size + gap), top + row * (tile_h + gap), size, tile_h};
+	}
+	power_rect = (SDL_Rect){width - bar, height - bar, bar * 4 / 5, bar * 4 / 5};
+	size = height / 4;
+	yes_rect = (SDL_Rect){width / 2 - size * 5 / 4, height / 2 - size / 2, size, size};
+	no_rect = (SDL_Rect){width / 2 + size / 4, height / 2 - size / 2, size, size};
+}
+
+static bool load_pictures(void)
+{
+	int i, size = napps ? apps[0].tile.w * 7 / 10 : 64;
+	bool ok = true;
+
+	font = TTF_OpenFont(FONT, napps ? apps[0].tile.w / 9 : 16);
+	if (!font) {
+		fprintf(stderr, "%s: %s\n", FONT, TTF_GetError());
+		return false;
+	}
+	for (i = 0; i < napps; i++) {
+		SDL_Surface *s = TTF_RenderUTF8_Blended(font, apps[i].name, (SDL_Color){40, 60, 90, 255});
+
+		if (s) {
+			apps[i].label_w = s->w;
+			apps[i].label_h = s->h;
+		}
+		apps[i].label = to_texture(s);
+		apps[i].picture = to_texture(load_surface(apps[i].icon, size));
+		ok &= apps[i].label && apps[i].picture;
+	}
+	power = to_texture(load_surface("power.svg", power_rect.w));
+	yes = to_texture(load_surface("yes.svg", yes_rect.w));
+	no = to_texture(load_surface("no.svg", no_rect.w));
+	return ok && power && yes && no;
+}
+
+static void draw(int hover)
+{
+	int i;
+
+	SDL_RenderCopy(ren, background, NULL, NULL);
+	for (i = 0; i < napps; i++) {
+		SDL_Rect t = apps[i].tile, p, l;
+		int size = t.w * 7 / 10;
+		Uint8 alpha = i == hover || i == running ? 255 : 200;
+
+		round_box((SDL_Rect){t.x + 4, t.y + 6, t.w, t.h}, t.w / 8, (SDL_Color){0, 40, 80, 50});
+		round_box(t, t.w / 8, (SDL_Color){255, 255, i == running ? 170 : 255, alpha});
+		p = (SDL_Rect){t.x + (t.w - size) / 2, t.y + t.w / 10, size, size};
+		SDL_RenderCopy(ren, apps[i].picture, NULL, &p);
+		l = (SDL_Rect){0, 0, apps[i].label_w, apps[i].label_h};
+		if (l.w > t.w * 9 / 10) {
+			l.h = l.h * (t.w * 9 / 10) / l.w;
+			l.w = t.w * 9 / 10;
+		}
+		l.x = t.x + (t.w - l.w) / 2;
+		l.y = t.y + t.h - t.h / 8 - l.h / 2;
+		SDL_RenderCopy(ren, apps[i].label, NULL, &l);
+	}
+	SDL_RenderCopy(ren, power, NULL, &power_rect);
+	if (asking) {
+		SDL_Rect box = {yes_rect.x - height / 12, yes_rect.y - height / 12,
+				no_rect.x + no_rect.w - yes_rect.x + height / 6, yes_rect.h + height / 6};
+
+		SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+		SDL_SetRenderDrawColor(ren, 0, 30, 60, 150);
+		SDL_RenderFillRect(ren, NULL);
+		round_box(box, height / 20, (SDL_Color){255, 255, 255, 255});
+		SDL_RenderCopy(ren, yes, NULL, &yes_rect);
+		SDL_RenderCopy(ren, no, NULL, &no_rect);
+	}
+	SDL_RenderPresent(ren);
+}
+
+/* ---- running a game ---- */
+
+static void start(int i)
+{
+	char size[32];
+	sigset_t none;
+
+	snprintf(size, sizeof(size), "%dx%d", width, height);
+	child = fork();
+	if (child == 0) {
+		sigemptyset(&none);
+		sigprocmask(SIG_SETMASK, &none, NULL);
+		/* A process group of its own, to end the game with all it started */
+		setsid();
+		setenv("KIDS_SCREEN", size, 1);
+		execl("/bin/sh", "sh", "-c", apps[i].command, (char *)NULL);
+		_exit(127);
+	}
+	if (child < 0) {
+		perror("fork");
+		child = 0;
+		return;
+	}
+	running = i;
+}
+
+/*
+ * The home button is a plain X window with a connection of its own: SDL does not
+ * deliver clicks on a window above the program of somebody else. The window
+ * manager does not see it (override_redirect), so it can stay above the game.
+ */
+static Display *home_dpy;
+static Window home;
+
+static void draw_home(void)
+{
+	/* A house, in 1/24 of the button */
+	static const char shape[][2] = {{12, 4}, {21, 12}, {18, 12}, {18, 20}, {6, 20}, {6, 12}, {3, 12}};
+	const int n = sizeof(shape) / sizeof(shape[0]), u = HOME_SIZE / 24;
+	const unsigned long red = 0xe5484d, white = 0xffffff;
+	GC gc = DefaultGC(home_dpy, DefaultScreen(home_dpy));
+	XPoint pt[sizeof(shape) / sizeof(shape[0])];
+	int i;
+
+	for (i = 0; i < n; i++)
+		pt[i] = (XPoint){shape[i][0] * u, shape[i][1] * u};
+	XSetForeground(home_dpy, gc, white);
+	XFillRectangle(home_dpy, home, gc, 0, 0, HOME_SIZE, HOME_SIZE);
+	XSetForeground(home_dpy, gc, red);
+	XSetLineAttributes(home_dpy, gc, 3, LineSolid, CapButt, JoinMiter);
+	XDrawRectangle(home_dpy, home, gc, 1, 1, HOME_SIZE - 3, HOME_SIZE - 3);
+	XFillPolygon(home_dpy, home, gc, pt, n, Nonconvex, CoordModeOrigin);
+	XSetForeground(home_dpy, gc, white);
+	XFillRectangle(home_dpy, home, gc, 10 * u, 14 * u, 4 * u, 6 * u);
+}
+
+static void open_home(void)
+{
+	XSetWindowAttributes a = {.override_redirect = True, .event_mask = ButtonPressMask | ExposureMask};
+
+	home_dpy = home_dpy ? home_dpy : XOpenDisplay(NULL);
+	if (!home_dpy)
+		return;
+	home = XCreateWindow(home_dpy, DefaultRootWindow(home_dpy), width - HOME_SIZE - 8, 8, HOME_SIZE, HOME_SIZE,
+			     0, CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWEventMask, &a);
+	XMapRaised(home_dpy, home);
+	XFlush(home_dpy);
+}
+
+static void close_home(void)
+{
+	if (home) {
+		XDestroyWindow(home_dpy, home);
+		XSync(home_dpy, True);
+	}
+	home = 0;
+}
+
+/* Keep the button on top of the game. Returns true if it was clicked. */
+static bool home_clicked(void)
+{
+	bool clicked = false;
+	XEvent e;
+
+	if (!home)
+		return false;
+	while (XPending(home_dpy)) {
+		XNextEvent(home_dpy, &e);
+		if (e.type == Expose)
+			draw_home();
+		clicked |= e.type == ButtonPress;
+	}
+	XRaiseWindow(home_dpy, home);
+	XFlush(home_dpy);
+	return clicked;
+}
+
+static void switch_off(void)
+{
+	/* kids-poweroff.path waits for this file, no root rights are needed */
+	FILE *f = fopen(POWEROFF, "w");
+
+	if (f)
+		fclose(f);
+	else
+		perror(POWEROFF);
+}
+
+static int app_at(SDL_Point p)
+{
+	int i;
+
+	for (i = 0; i < napps; i++)
+		if (SDL_PointInRect(&p, &apps[i].tile))
+			return i;
+	return -1;
+}
+
+static void loop(void)
+{
+	Uint32 closing = 0, last_click = 0;
+	int hover = -1;
+	bool dirty = true, quit = false;
+
+	while (!quit) {
+		SDL_Event e;
+		int got;
+
+		if (dirty)
+			draw(hover);
+		dirty = false;
+		got = child ? SDL_WaitEventTimeout(&e, HOME_POLL_MS) : SDL_WaitEvent(&e);
+		for (; got; got = SDL_PollEvent(&e)) {
+			if (e.type == SDL_QUIT) {
+				quit = true;
+			} else if (e.type == SDL_WINDOWEVENT) {
+				dirty |= e.window.event == SDL_WINDOWEVENT_EXPOSED;
+			} else if (child) {
+				/* the menu waits until the game ends */
+			} else if (e.type == SDL_MOUSEMOTION) {
+				int now = asking ? -1 : app_at((SDL_Point){e.motion.x, e.motion.y});
+
+				dirty |= now != hover;
+				hover = now;
+			} else if (e.type == SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT) {
+				/* Kids double-click: the second click must not answer a question */
+				if (last_click && SDL_GetTicks() - last_click < DOUBLE_CLICK_MS)
+					continue;
+				last_click = SDL_GetTicks() | 1;
+				SDL_Point p = {e.button.x, e.button.y};
+				int i = app_at(p);
+
+				dirty = true;
+				if (asking) {
+					if (SDL_PointInRect(&p, &yes_rect))
+						switch_off();
+					asking = false;
+				} else if (SDL_PointInRect(&p, &power_rect)) {
+					asking = true;
+				} else if (i >= 0) {
+					start(i);
+					if (child && apps[i].home)
+						open_home();
+				}
+			}
+		}
+		if (!child)
+			continue;
+		if (home_clicked() && !closing) {
+			kill(-child, SIGTERM);
+			closing = SDL_GetTicks() | 1;
+		}
+		if (closing && SDL_GetTicks() - closing > KILL_AFTER_MS)
+			kill(-child, SIGKILL);
+		if (waitpid(child, NULL, WNOHANG) == child) {
+			close_home();
+			child = 0;
+			closing = 0;
+			running = -1;
+			hover = -1;
+			dirty = true;
+			/* Clicks that were meant for the game */
+			SDL_FlushEvents(SDL_MOUSEMOTION, SDL_MOUSEWHEEL);
+			SDL_RaiseWindow(window);
+		}
+	}
+}
+
+int main(int argc, char **argv)
+{
+	const char *config = CONFIG, *shot = NULL;
+	bool check = false;
+	int opt, ret = 0;
+
+	while ((opt = getopt(argc, argv, "c:ns:")) != -1) {
+		if (opt == 'c') {
+			config = optarg;
+		} else if (opt == 'n') {
+			check = true;
+		} else if (opt == 's') {
+			shot = optarg;
+		} else {
+			fprintf(stderr, "Usage: %s [-c CONFIG] [-n | -s PICTURE.bmp]\n"
+				"  -n  check the configuration only\n"
+				"  -s  save a picture of the menu and exit\n", argv[0]);
+			return 2;
+		}
+	}
+	if (read_config(config, check || shot)) {
+		if (check || napps == 0)
+			return 1;
+	}
+	if (check) {
+		printf("%d programs\n", napps);
+		return 0;
+	}
+
+	/* Without this, the first click after a game is lost: it only sets the focus */
+	SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
+	if (SDL_Init(SDL_INIT_VIDEO) || TTF_Init()) {
+		fprintf(stderr, "SDL: %s\n", SDL_GetError());
+		return 1;
+	}
+	window = SDL_CreateWindow("kids-launcher", 0, 0, 1024, 768,
+				  shot ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+	ren = window ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE) : NULL;
+	if (!ren) {
+		fprintf(stderr, "SDL: %s\n", SDL_GetError());
+		return 1;
+	}
+	SDL_GetRendererOutputSize(ren, &width, &height);
+	layout();
+	make_background();
+	if (!load_pictures())
+		ret = 1;
+	if (shot) {
+		SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, SDL_PIXELFORMAT_ARGB8888);
+
+		draw(0);
+		draw(0);
+		if (SDL_RenderReadPixels(ren, NULL, s->format->format, s->pixels, s->pitch) || SDL_SaveBMP(s, shot))
+			ret = 1;
+	} else if (font) {
+		loop();
+		ret = 0;
+	}
+	SDL_Quit();
+	return ret;
+}

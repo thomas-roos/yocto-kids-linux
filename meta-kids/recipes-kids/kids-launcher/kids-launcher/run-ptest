@@ -1,0 +1,31 @@
+#!/bin/sh
+HOME=$(mktemp -d)
+export HOME DISPLAY=:9 SDL_RENDER_DRIVER=software
+
+Xvfb :9 -noreset -screen 0 1024x768x24 > /dev/null 2>&1 &
+xvfb=$!
+trap 'kill $xvfb; rm -rf "$HOME"' EXIT
+i=0
+while [ ! -e /tmp/.X11-unix/X9 ] && [ $i -lt 10 ]; do sleep 1; i=$((i + 1)); done
+
+check() {
+    name=$1
+    shift
+    if "$@"; then echo "PASS: $name"; else echo "FAIL: $name"; fi
+}
+
+check "installed configuration is valid" kids-launcher -n
+
+echo "No command | videos.svg | no" > "$HOME/bad"
+check "wrong configuration is refused" sh -c '! kids-launcher -n -c "$HOME/bad" 2> /dev/null'
+
+cat > "$HOME/good" <<EOF
+# comment
+One | videos.svg | no | true
+Two | internet.svg | yes | echo a | cat
+EOF
+check "configuration with a pipe in the command" \
+    [ "$(kids-launcher -n -c "$HOME/good")" = "2 programs" ]
+
+check "draw the menu" kids-launcher -s "$HOME/menu.bmp" -c "$HOME/good"
+check "the picture is a bitmap" [ "$(head -c 2 "$HOME/menu.bmp")" = BM ]
