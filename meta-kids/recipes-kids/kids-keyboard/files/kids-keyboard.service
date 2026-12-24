@@ -1,0 +1,12 @@
+[Unit]
+Description=Keyboard layout with the text file from the USB stick
+RequiresMountsFor=/boot
+Before=xserver-nodm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/kids-keyboard
+
+[Install]
+WantedBy=multi-user.target

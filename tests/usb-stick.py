@@ -44,6 +44,9 @@ with VM("kids-image-dev", tcg=TCG) as vm:
     print("menu after", round(time.monotonic() - start), "s;", vm.run("free -m | sed -n 2p")[1])
     code, units = vm.run("systemctl --failed --no-legend --plain")
     check(not units, "no failed service", units)
+    check(vm.run("su xuser -c 'echo > /dev/null'")[0] == 0, "programs can use /dev/null")
+    keys = vm.run("grep xkb_layout /home/xuser/.local/share/xorg/Xorg.0.log | tail -n 1")[1]
+    check('"de"' in keys, "the keyboard is German", keys)
     size = vm.run("DISPLAY=:0 su xuser -c 'xdpyinfo' 2>/dev/null | grep dimensions; cat /proc/asound/cards")[1]
     print(size)
 

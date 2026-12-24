@@ -10,5 +10,5 @@ PTESTS_KIDS = "\
     tuxpaint \
 "
 
-# Needs simulated Wi-Fi cards from the kernel for real PCs
-PTESTS_KIDS:append:qemux86-64 = " kids-wifi"
+# These need the USB stick, or simulated Wi-Fi cards from the kernel for real PCs
+PTESTS_KIDS:append:qemux86-64 = " kids-keyboard kids-wifi"

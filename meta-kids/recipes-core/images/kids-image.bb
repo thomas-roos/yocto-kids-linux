@@ -62,16 +62,16 @@ KIDS_FIRMWARE = "\
     linux-firmware-rtl8822 \
     wireless-regdb-static \
 "
-IMAGE_INSTALL:append:x86-64 = " kernel-modules kids-wifi ${KIDS_FIRMWARE}"
+IMAGE_INSTALL:append:x86-64 = " kernel-modules kids-keyboard kids-wifi ${KIDS_FIRMWARE}"
 
-# The text file for the Wi-Fi. wic cannot add files to this kind of boot partition.
+# The text files for the keyboard and the Wi-Fi. wic cannot add files to this kind of boot partition.
 # It is the first one and starts at 1 MiB (--align 1024 in kids-usb.wks.in).
 IMAGE_CMD:wic:append:qemux86-64 () {
-    mcopy -i "$out.wic@@1M" ${DEPLOY_DIR_IMAGE}/wpa_supplicant.conf ::/
+    mcopy -i "$out.wic@@1M" ${DEPLOY_DIR_IMAGE}/keyboard.conf ${DEPLOY_DIR_IMAGE}/wpa_supplicant.conf ::/
 }
 do_image_wic[depends] += "${KIDS_WIC_DEPENDS}"
 KIDS_WIC_DEPENDS = ""
-KIDS_WIC_DEPENDS:qemux86-64 = "kids-wifi:do_deploy mtools-native:do_populate_sysroot"
+KIDS_WIC_DEPENDS:qemux86-64 = "kids-keyboard:do_deploy kids-wifi:do_deploy mtools-native:do_populate_sysroot"
 
 # English and German, more with IMAGE_LINGUAS:append in local.conf
 IMAGE_LINGUAS = "en-us de-de"

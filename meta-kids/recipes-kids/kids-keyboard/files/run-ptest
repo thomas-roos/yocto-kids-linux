@@ -1,0 +1,32 @@
+#!/bin/sh
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+
+check() {
+    name=$1
+    shift
+    if "$@"; then echo "PASS: $name"; else echo "FAIL: $name"; fi
+}
+
+# Text of the file, then what has to be in the configuration of X
+gives() {
+    printf "$1" > "$dir/in"
+    kids-keyboard "$dir/in" "$dir/out" 2> /dev/null
+    grep -q "$2" "$dir/out"
+}
+refused() {
+    gives "$1" "No other keyboard" && ! grep -q Section "$dir/out"
+}
+
+check "layout" gives 'layout=fr\n' '"XkbLayout" "fr"'
+check "variant" gives 'layout=de\nvariant=nodeadkeys\n' '"XkbVariant" "nodeadkeys"'
+check "file from Windows with spaces" gives '\357\273\277# x\r\nlayout = "de"\r\nvariant=\r\n' '"XkbLayout" "de"'
+check "layout in the first line after a byte order mark" gives '\357\273\277layout=pl\r\n' '"XkbLayout" "pl"'
+check "unknown layout is refused" refused 'layout=zz\n'
+check "unknown variant is refused" refused 'layout=de\nvariant=zz\n'
+check "empty layout is refused" refused 'layout=\n'
+rm "$dir/in"
+kids-keyboard "$dir/in" "$dir/out"
+check "no file" grep -q "No other keyboard" "$dir/out"
+check "the service ran" systemctl -q is-active kids-keyboard
+check "/dev/null is still a device" [ -c /dev/null ]

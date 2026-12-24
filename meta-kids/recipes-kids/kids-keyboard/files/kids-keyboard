@@ -1,0 +1,35 @@
+#!/bin/sh
+# Make the keyboard configuration of the X server from the text file on the USB stick.
+# With a mistake in the file the keyboard stays as it was built.
+#   kids-keyboard [text file] [configuration for X]
+in=${1:-/boot/keyboard.conf} out=${2:-/run/kids-keyboard.conf}
+
+echo "# No other keyboard" > "$out"
+[ -r "$in" ] || exit 0
+
+# Windows editors add a byte order mark and carriage returns, and people add spaces and
+# quotation marks. Only these characters are left, so nothing else can get into the configuration.
+value() {
+    tr -d '\r\t "' < "$in" | LC_ALL=C sed -n -e '1s/^[^ -~]*//' -e "s/^$1=//p" | tail -n 1 | tr -cd 'a-z0-9_-'
+}
+layout=$(value layout)
+variant=$(value variant)
+[ -n "$layout" ] || exit 0
+
+# X would have no working keyboard with a layout that does not exist
+symbols=/usr/share/X11/xkb/symbols/$layout
+if [ ! -f "$symbols" ] ||
+    { [ -n "$variant" ] && ! grep -q "xkb_symbols *\"$variant\"" "$symbols"; }; then
+    echo "Unknown keyboard in $in: layout=$layout variant=$variant" >&2
+    exit 0
+fi
+
+# An empty variant is the normal version of the layout
+cat > "$out" <<EOF
+Section "InputClass"
+	Identifier "keyboard from the USB stick"
+	MatchIsKeyboard "on"
+	Option "XkbLayout" "$layout"
+	Option "XkbVariant" "$variant"
+EndSection
+EOF

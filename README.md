@@ -20,7 +20,7 @@ The stick does not change the disk of the laptop.
 Everything on the stick is lost. Find its name first:
 
     ls /dev/disk/by-id/ | grep usb
-    sudo scripts/write-usb.sh release/kids-linux-usb-0.1.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
+    sudo scripts/write-usb.sh release/kids-linux-usb-0.1.2.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
 
 Then plug it into the laptop, switch on, open the boot menu (often F12, F9 or Esc) and
 choose the USB stick.
@@ -61,6 +61,16 @@ text: whoever has the stick can read it. All options:
 
 Without Wi-Fi, a network cable works at once. Not supported: Broadcom cards that need the
 driver b43, and Intel PRO/Wireless 2100 and 2200. Their firmware may not be shared.
+
+## Keyboard
+
+The keyboard is German. For another one, change `keyboard.conf` on the small drive `boot`
+of the stick, in the same way as the Wi-Fi:
+
+    layout=us
+
+Some layouts: `de` German, `at` Austrian, `ch` Swiss, `us` American, `gb` British, `fr`
+French. With a layout that does not exist, the keyboard stays German.
 
 ## Build
 

@@ -97,3 +97,7 @@ meta-unkernel.
   hang. Tests need `timeout -k`.
 - SuperTux without `network` still included `curl.h`. On x86-64 the header was there by
   chance, the unkernel build found it.
+- `xkbcomp` deletes its output file before it writes. As root with the output `/dev/null`
+  that removes the device, and then D-Bus, the browser and the Wi-Fi fail. It also reports
+  success for a layout that does not exist. So kids-keyboard looks into the files of
+  xkeyboard-config instead.
