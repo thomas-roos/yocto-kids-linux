@@ -1,0 +1,7 @@
+# short-description: USB stick for PCs with BIOS
+# long-description: MBR with syslinux. The partitions are found by their UUID, so
+# the stick starts no matter how the disks of the PC are named.
+# /boot has the password of the Wi-Fi: only root may read it.
+part /boot --source bootimg_pcbios --label boot --active --align 1024 --use-uuid --fsoptions "umask=0077"
+part / --source rootfs --fstype=ext4 --label kids --align 1024 --use-uuid
+bootloader --ptable msdos --timeout=0 --append="rootwait rootfstype=ext4 console=ttyS0,115200 console=tty0 quiet vt.global_cursor_default=0"
