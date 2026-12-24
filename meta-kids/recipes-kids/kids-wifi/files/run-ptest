@@ -11,6 +11,7 @@ saved=
 
 cleanup() {
     systemctl stop 'kids-wifi@*'
+    systemctl -q unmask --runtime "kids-wifi@$router"
     [ -s "$dir/router.pid" ] && kill "$(cat "$dir/router.pid")"
     modprobe -r mac80211_hwsim
     rm -f /boot/wpa_supplicant.conf /run/systemd/network/10-router.network
@@ -25,6 +26,9 @@ sleep 2
 # shellcheck disable=SC2046 # one word for each card
 set -- $(for i in /sys/class/net/*/phy80211; do basename "$(dirname "$i")"; done)
 router=$1 laptop=$2
+# The settings must leave the router alone, too
+systemctl -q mask --runtime --now "kids-wifi@$router"
+export KIDS_CARDS="$laptop"
 
 printf '[Match]\nName=%s\n[Network]\nAddress=192.168.77.1/24\nDHCPServer=yes\n' "$router" \
     > /run/systemd/network/10-router.network
@@ -37,7 +41,7 @@ result $? "router"
 # The first network is not in reach
 printf '\357\273\277# Wi-Fi\r\nnetwork={\r\n ssid="Oma"\r\n psk="12345678"\r\n priority=2\r\n}\r\nnetwork={\r\n ssid="Kinder WLAN"\r\n psk="geheim # 123"\r\n priority=1\r\n}\r\n' \
     > /boot/wpa_supplicant.conf
-systemctl start "kids-wifi@$laptop"
+systemctl restart "kids-wifi@$laptop"
 result $? "service"
 
 i=0
@@ -48,6 +52,41 @@ while [ $i -lt 30 ]; do
 done
 networkctl status "$laptop" --no-pager | grep -q 'Address: 192\.168\.77\.'
 result $? "connected to the network in reach and got an address"
+
+connected() {
+    i=0
+    while [ $i -lt 40 ]; do
+        wpa_cli -p /run/wpa_supplicant -i "$laptop" status | grep -q wpa_state=COMPLETED && return 0
+        i=$((i + 1))
+        sleep 1
+    done
+    return 1
+}
+sed -i 's/Kinder WLAN/kinder wlan/' /boot/wpa_supplicant.conf
+systemctl restart "kids-wifi@$laptop"
+connected
+result $? "upper and lower case of the name do not matter"
+
+# As the settings do it
+if command -v kids-admin > /dev/null; then
+    rm /boot/wpa_supplicant.conf
+    systemctl restart "kids-wifi@$laptop"
+    sleep 1
+    echo wifi-scan | kids-admin | grep -q "both\|psk.Kinder WLAN"
+    result $? "the settings find the network"
+    echo wifi-status | kids-admin | grep -q "No network is set up"
+    result $? "the settings know that no network is set up"
+    printf 'wifi-set\nKinder WLAN\npsk\nfalsch 123\n' | kids-admin > "$dir/log"
+    sleep 15
+    echo wifi-status | kids-admin | grep -q "password is wrong"
+    result $? "the settings know that the password is wrong"
+    printf 'wifi-set\nKinder WLAN\npsk\ngeheim # 123\n' | kids-admin > "$dir/log"
+    connected
+    result $? "connected with the settings"
+    sleep 5
+    echo wifi-status | kids-admin | grep -q "Connected to Kinder WLAN"
+    result $? "the settings show the connection"
+fi
 
 test "$(stat -c %a "/run/kids-wifi-$laptop")" = 700
 result $? "only root can read the password"

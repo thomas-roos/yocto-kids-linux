@@ -1,0 +1,40 @@
+#!/bin/sh
+# Connect a Wi-Fi card with the text file from the USB stick, started by kids-wifi@.service.
+#   kids-wifi CARD
+card=$1
+config=/run/kids-wifi-$card/wpa_supplicant.conf
+umask 077
+
+if [ -r /boot/wpa_supplicant.conf ]; then
+    # Editors on Windows add a byte order mark and carriage returns. With scan_ssid it
+    # also finds networks that hide their name.
+    LC_ALL=C sed -e '1s/^[^ -~]*//' -e 's/\r$//' -e 's/^[ \t]*network={[ \t]*$/&\n    scan_ssid=1/' \
+        /boot/wpa_supplicant.conf > "$config"
+else
+    # Only search, for the list in the settings
+    echo "# No networks" > "$config"
+fi
+
+wpa() { wpa_cli -p /run/wpa_supplicant -i "$card" "$@" 2> /dev/null; }
+
+# People write "kids wlan" for "Kids WLAN", but for Wi-Fi these are two networks. If a
+# name differs only in upper and lower case from one in reach, take that one.
+other_case() {
+    tab=$(printf '\t')
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        sleep 5
+        wpa status | grep -q '^wpa_state=COMPLETED' && return
+        wpa scan_results | cut -f 5 | sort -u > "$config.seen"
+        wpa list_networks | tail -n +2 | while IFS=$tab read -r id name _; do
+            case $name in '' | *[\\\"]*) continue ;; esac
+            grep -qxF -- "$name" "$config.seen" && continue
+            right=$(grep -ixF -m 1 -- "$name" "$config.seen") || continue
+            echo "\"$name\" is not in reach, but \"$right\" is"
+            wpa set_network "$id" ssid "\"$right\"" > /dev/null
+            wpa enable_network "$id" > /dev/null
+            wpa reassociate > /dev/null
+        done
+    done
+}
+other_case &
+exec wpa_supplicant -c "$config" -i "$card" -C /run/wpa_supplicant

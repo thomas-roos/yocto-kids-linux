@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384
 SRC_URI = "\
     file://90-kids-wifi.rules \
     file://80-wlan.network \
+    file://kids-wifi \
     file://kids-wifi@.service \
     file://run-ptest \
     file://wpa_supplicant.conf \
@@ -21,6 +22,7 @@ inherit allarch deploy features_check ptest
 REQUIRED_DISTRO_FEATURES = "systemd wifi"
 
 do_install() {
+    install -Dm 0755 ${S}/kids-wifi ${D}${bindir}/kids-wifi
     install -Dm 0644 ${S}/90-kids-wifi.rules ${D}${nonarch_base_libdir}/udev/rules.d/90-kids-wifi.rules
     install -Dm 0644 ${S}/80-wlan.network ${D}${systemd_unitdir}/network/80-wlan.network
     install -Dm 0644 ${S}/kids-wifi@.service ${D}${systemd_system_unitdir}/kids-wifi@.service
@@ -38,5 +40,5 @@ FILES:${PN} += "\
     ${systemd_unitdir}/network \
 "
 
-RDEPENDS:${PN} = "wpa-supplicant"
+RDEPENDS:${PN} = "wpa-supplicant wpa-supplicant-cli"
 RRECOMMENDS:${PN}-ptest += "kernel-module-mac80211-hwsim"
