@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Every program fills the screen, there are no menus or key bindings -->
+<!-- Every program fills the screen, there are no menus -->
 <openbox_config xmlns="http://openbox.org/3.4/rc">
   <focus>
     <focusNew>yes</focusNew>
@@ -14,7 +14,12 @@
     <number>1</number>
     <popupTime>0</popupTime>
   </desktops>
-  <keyboard/>
+  <!-- Only the volume keys -->
+  <keyboard>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>kids-sound volume up</command></action></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>kids-sound volume down</command></action></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute"><command>kids-sound volume mute</command></action></keybind>
+  </keyboard>
   <mouse>
     <context name="Client">
       <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>

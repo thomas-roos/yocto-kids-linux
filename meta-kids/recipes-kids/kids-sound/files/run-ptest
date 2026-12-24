@@ -33,9 +33,32 @@ pcm 0 0 "Intel ICH"
 pcm 1 0 "USB Audio"
 check "first of two normal cards" is_card 0
 
+KIDS_VOLUME="$dir/config/volume"
+export KIDS_VOLUME
+volume_is() { [ "$(kids-sound volume)" = "$1" ]; }
+check "volume without a setting" volume_is 85
+kids-sound volume 40
+check "volume is kept" volume_is 40
+kids-sound volume up
+check "louder" volume_is 45
+kids-sound volume 98
+kids-sound volume up
+check "not over 100" volume_is 100
+kids-sound volume 0
+kids-sound volume down
+check "not under 0" volume_is 0
+echo "x; reboot" > "$KIDS_VOLUME"
+check "nonsense in the file" volume_is 85
+
 unset KIDS_ASOUND KIDS_ASOUND_CONF
 if [ -e /proc/asound/card0 ]; then
     check "udev ran it" grep -q "defaults.pcm.card" /run/kids-sound.conf
+    kids-sound volume 100
+    check "loudest is the level of the recording" sh -c '! amixer | grep -E "Playback [0-9]+ " | grep -vE "Beep|Mic" | grep -E "\[-[0-9.]*[1-9][0-9.]*dB\]"'
+    kids-sound volume 80
+    kids-sound volume mute
+    check "mute" sh -c 'amixer sget Master | grep -q "\[off\]"'
+    kids-sound volume mute
     check "the sound is on" sh -c 'amixer sget Master | grep -q "\[on\]"'
     check "the sound is not turned down" sh -c '! amixer sget Master | grep -q "\[0%\]"'
 else

@@ -8,11 +8,15 @@ cd "$HOME" || exit 1
 # choose OpenGL themselves.
 export SDL_FRAMEBUFFER_ACCELERATION=0 SDL_RENDER_DRIVER=software
 
-# Many sound chips start muted. Not every chip has all of these. On a real PC kids-sound
-# does it too, as the sound card may be ready only later.
-for control in Master PCM Speaker Headphone; do
-    amixer -q sset "$control" 75% unmute 2> /dev/null
-done
+# Many sound chips start muted. On a real PC kids-sound knows more about it. It also
+# runs when the card is ready, which can be later.
+if command -v kids-sound > /dev/null; then
+    kids-sound volume restore
+else
+    for control in Master PCM Speaker Headphone; do
+        amixer -q sset "$control" 75% unmute 2> /dev/null
+    done
+fi
 
 # openbox starts the menu when it is ready. If the menu opens its window earlier,
 # openbox may not see it before the mouse moves, and the screen stays black.

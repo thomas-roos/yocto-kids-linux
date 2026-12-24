@@ -28,4 +28,4 @@ do_install() {
 
 FILES:${PN} += "${nonarch_base_libdir}/udev/rules.d"
 
-RDEPENDS:${PN} = "alsa-utils-alsactl alsa-utils-amixer"
+RDEPENDS:${PN} = "alsa-utils-alsactl alsa-utils-amixer alsa-utils-aplay"
