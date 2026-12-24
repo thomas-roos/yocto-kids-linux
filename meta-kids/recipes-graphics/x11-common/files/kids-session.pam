@@ -1,0 +1,7 @@
+# Login session of the X server, started by xserver-nodm.service without a password.
+# systemd gives every user at the screen CAP_WAKE_ALARM. The sandbox of WebKit
+# (bubblewrap) refuses to start with any capability. Name it first and then take it
+# away: an empty list would mean the default again.
+account required pam_unix.so
+session required pam_unix.so
+session optional pam_systemd.so default-capability-ambient-set=cap_wake_alarm default-capability-ambient-set=~cap_wake_alarm
