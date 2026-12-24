@@ -51,12 +51,16 @@ struct app {
 	SDL_Rect tile;
 };
 
-static struct app apps[MAX_APPS];
+/* The last one is the settings, which have a small gear instead of a tile */
+#define SETTINGS MAX_APPS
+static struct app apps[MAX_APPS + 1] = {[SETTINGS] = {.command = "kids-settings", .home = true}};
+static bool has_settings;
+static char **args;
 static int napps;
 static SDL_Window *window;
 static SDL_Renderer *ren;
-static SDL_Texture *background, *power, *yes, *no;
-static SDL_Rect power_rect, yes_rect, no_rect;
+static SDL_Texture *background, *power, *yes, *no, *gear;
+static SDL_Rect power_rect, yes_rect, no_rect, gear_rect;
 static TTF_Font *font;
 static int width, height;
 static bool asking;		/* the "switch off?" question is shown */
@@ -268,6 +272,7 @@ static void layout(void)
 		apps[i].tile = (SDL_Rect){left + (i % best) * (size + gap), top + row * (tile_h + gap), size, tile_h};
 	}
 	power_rect = (SDL_Rect){width - bar, height - bar, bar * 4 / 5, bar * 4 / 5};
+	gear_rect = (SDL_Rect){bar / 5, height - bar * 3 / 5, bar * 2 / 5, bar * 2 / 5};
 	size = height / 4;
 	yes_rect = (SDL_Rect){width / 2 - size * 5 / 4, height / 2 - size / 2, size, size};
 	no_rect = (SDL_Rect){width / 2 + size / 4, height / 2 - size / 2, size, size};
@@ -297,7 +302,8 @@ static bool load_pictures(void)
 	power = to_texture(load_surface("power.svg", power_rect.w));
 	yes = to_texture(load_surface("yes.svg", yes_rect.w));
 	no = to_texture(load_surface("no.svg", no_rect.w));
-	return ok && power && yes && no;
+	gear = to_texture(load_surface("settings.svg", gear_rect.w));
+	return ok && power && yes && no && gear;
 }
 
 static void draw(int hover)
@@ -324,6 +330,8 @@ static void draw(int hover)
 		SDL_RenderCopy(ren, apps[i].label, NULL, &l);
 	}
 	SDL_RenderCopy(ren, power, NULL, &power_rect);
+	if (has_settings)
+		SDL_RenderCopy(ren, gear, NULL, &gear_rect);
 	if (asking) {
 		SDL_Rect box = {yes_rect.x - height / 12, yes_rect.y - height / 12,
 				no_rect.x + no_rect.w - yes_rect.x + height / 6, yes_rect.h + height / 6};
@@ -498,6 +506,20 @@ static int app_at(SDL_Point p)
 	return -1;
 }
 
+/* The settings can change the size of the screen. All pictures depend on it: start again. */
+static void check_size(void)
+{
+	XWindowAttributes a;
+
+	home_dpy = home_dpy ? home_dpy : XOpenDisplay(NULL);
+	if (!home_dpy || !XGetWindowAttributes(home_dpy, DefaultRootWindow(home_dpy), &a) ||
+	    (a.width == width && a.height == height))
+		return;
+	SDL_Quit();
+	execv("/proc/self/exe", args);
+	exit(1);
+}
+
 static void loop(void)
 {
 	Uint32 closing = 0, last_click = 0, seen = 0;	/* seen: last time with a window */
@@ -530,7 +552,7 @@ static void loop(void)
 					continue;
 				last_click = SDL_GetTicks() | 1;
 				SDL_Point p = {e.button.x, e.button.y};
-				int i = app_at(p);
+				int i = has_settings && SDL_PointInRect(&p, &gear_rect) ? SETTINGS : app_at(p);
 
 				dirty = true;
 				if (asking) {
@@ -569,6 +591,7 @@ static void loop(void)
 		if (waitpid(child, NULL, WNOHANG) == child) {
 			close_home();
 			child = 0;
+			check_size();
 			closing = 0;
 			seen = 0;
 			running = -1;
@@ -587,6 +610,7 @@ int main(int argc, char **argv)
 	bool check = false;
 	int opt, ret = 0;
 
+	args = argv;
 	while ((opt = getopt(argc, argv, "c:ns:")) != -1) {
 		if (opt == 'c') {
 			config = optarg;
@@ -625,6 +649,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	SDL_GetRendererOutputSize(ren, &width, &height);
+	has_settings = in_path(apps[SETTINGS].command);
 	layout();
 	make_background();
 	if (!load_pictures())
