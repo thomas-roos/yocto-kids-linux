@@ -1,0 +1,55 @@
+#!/bin/sh
+# Size of the picture on the screen. A smaller one has larger letters and is less work
+# for an old PC.
+#   kids-screen list            sizes, "*" is the one in use, "+" the best for the screen
+#   kids-screen set 1280x800    use it now
+#   kids-screen save            keep the size in use
+#   kids-screen restore         use the size that was kept, at the start
+# Tests use another place: KIDS_SCREEN_FILE
+file=${KIDS_SCREEN_FILE:-$HOME/.config/kids-screen}
+
+# Output, size, rate, marks: only for the main screen
+modes() {
+    xrandr 2> /dev/null | awk '
+        / connected/ { on = !seen; if (on) { seen = 1; out = $1 } next }
+        /^[^ ]/ { on = 0 }
+        on && /^ +[0-9]+x[0-9]+ / {
+            for (i = 2; i <= NF; i++) {
+                rate = $i; mark = ""
+                if (rate ~ /^[+*]+$/) continue
+                if (rate ~ /\*/) mark = "*"
+                if (rate ~ /\+/ || $(i + 1) == "+") mark = mark "+"
+                gsub(/[*+]/, "", rate)
+                print out, $1, rate, mark
+            }
+        }'
+}
+
+case $1 in
+    list)
+        modes | awk '
+            { split($2, s, "x"); if (s[1] < 800 || s[2] < 600) next }
+            !($2 in mark) { mark[$2] = "" ; order[++n] = $2 }
+            $4 ~ /\*/ && mark[$2] !~ /\*/ { mark[$2] = "*" mark[$2] }
+            $4 ~ /\+/ && mark[$2] !~ /\+/ { mark[$2] = mark[$2] "+" }
+            END { for (i = 1; i <= n; i++) print order[i], mark[order[i]] }' |
+            sort -t x -k 1,1nr -k 2,2nr ;;
+    set)
+        # The rate next to 60: old panels do not show others
+        choice=$(modes | awk -v size="$2" '
+            $2 == size { d = $3 - 60; if (d < 0) d = -d; if (best == "" || d < best) { best = d; line = $1 " " $3 } }
+            END { print line }')
+        [ -n "$choice" ] || exit 1
+        xrandr --output "${choice% *}" --mode "$2" --rate "${choice#* }" ;;
+    save)
+        mkdir -p "${file%/*}"
+        modes | awk '$4 ~ /\*/ { print $2; exit }' > "$file" ;;
+    restore)
+        size=
+        [ ! -r "$file" ] || read -r size < "$file"
+        case $size in
+            '' | *[!0-9x]*) ;;
+            *) "$0" set "$size" ;;
+        esac ;;
+    *) exit 2 ;;
+esac

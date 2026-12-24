@@ -11,3 +11,25 @@ result $? "session script"
 
 systemd-analyze verify kids-poweroff.path kids-poweroff.service
 result $? "systemd units"
+
+DISPLAY=:9
+KIDS_SCREEN_FILE=$(mktemp)
+export DISPLAY KIDS_SCREEN_FILE
+Xvfb :9 -noreset -screen 0 1440x900x24 > /dev/null 2>&1 &
+trap 'kill $!; rm -f "$KIDS_SCREEN_FILE"' EXIT
+i=0
+while [ ! -e /tmp/.X11-unix/X9 ] && [ $i -lt 10 ]; do sleep 1; i=$((i + 1)); done
+sleep 1
+
+kids-screen list | grep -q '^1440x900 .*\*'
+result $? "the size in use is in the list"
+
+kids-screen save && grep -qx 1440x900 "$KIDS_SCREEN_FILE" && kids-screen restore
+result $? "keep the size"
+
+! kids-screen set 5000x5000
+result $? "a size that the screen does not have is refused"
+
+echo '$(reboot)' > "$KIDS_SCREEN_FILE"
+kids-screen restore
+result $? "nonsense in the file is ignored"

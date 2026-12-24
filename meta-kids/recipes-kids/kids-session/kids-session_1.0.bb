@@ -12,7 +12,9 @@ SRC_URI = "\
     file://gtk-settings.ini \
     file://kids-poweroff.path \
     file://kids-poweroff.service \
+    file://kids-screen \
     file://kids-session.in \
+    file://kids-system.conf \
     file://kids-tmpfiles.conf \
     file://openbox.xml \
     file://run-ptest \
@@ -35,6 +37,8 @@ do_install() {
     install -d ${D}${bindir} ${D}${sysconfdir}/X11/xorg.conf.d
     sed 's:@LANG@:${KIDS_LANG}:' ${S}/kids-session.in > ${D}${bindir}/kids-session
     chmod 0755 ${D}${bindir}/kids-session
+    install -m 0755 ${S}/kids-screen ${D}${bindir}/kids-screen
+    install -Dm 0644 ${S}/kids-system.conf ${D}${nonarch_libdir}/systemd/system.conf.d/kids-system.conf
     sed 's:@LAYOUT@:${KIDS_XKB_LAYOUT}:' ${S}/20-keyboard.conf.in \
         > ${D}${sysconfdir}/X11/xorg.conf.d/20-keyboard.conf
     install -Dm 0644 ${S}/openbox.xml ${D}${datadir}/kids-session/openbox.xml
@@ -46,7 +50,7 @@ do_install() {
     install -m 0644 ${S}/kids-poweroff.path ${S}/kids-poweroff.service ${D}${systemd_system_unitdir}/
 }
 
-FILES:${PN} += "${nonarch_libdir}/tmpfiles.d ${systemd_system_unitdir}"
+FILES:${PN} += "${nonarch_libdir}/systemd/system.conf.d ${nonarch_libdir}/tmpfiles.d ${systemd_system_unitdir}"
 
-RDEPENDS:${PN} = "alsa-utils-amixer kids-launcher openbox-core openbox-theme-clearlooks xuser-account"
-RDEPENDS:${PN}-ptest += "libxml2-utils systemd-analyze"
+RDEPENDS:${PN} = "alsa-utils-amixer kids-launcher openbox-core openbox-theme-clearlooks xrandr xuser-account"
+RDEPENDS:${PN}-ptest += "libxml2-utils systemd-analyze xserver-xorg-xvfb"

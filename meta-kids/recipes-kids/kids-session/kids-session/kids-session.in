@@ -18,6 +18,9 @@ else
     done
 fi
 
+# The size of the picture from the settings
+kids-screen restore
+
 # openbox starts the menu when it is ready. If the menu opens its window earlier,
 # openbox may not see it before the mouse moves, and the screen stays black.
 exec openbox --config-file /usr/share/kids-session/openbox.xml \
