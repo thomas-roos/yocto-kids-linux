@@ -43,6 +43,7 @@ FILES:${PN} += "${systemd_system_unitdir}"
 RDEPENDS:${PN} = "\
     alsa-utils-amixer \
     kids-keyboard \
+    kids-session \
     kids-sound \
     kids-wifi \
     liberation-fonts \

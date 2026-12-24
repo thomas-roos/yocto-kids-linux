@@ -354,6 +354,100 @@ static void keyboard_page(void)
 	add(box, grid);
 }
 
+/* ---- screen ---- */
+
+static GtkWidget *screen_list;
+static void screen_fill(void);
+
+static void screen_run(const char *action, const char *size)
+{
+	const char *argv[] = {"kids-screen", action, size, NULL};
+
+	g_spawn_sync(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL, NULL, NULL);
+}
+
+static gboolean screen_too_late(gpointer dialog)
+{
+	int left = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog), "left")) - 1;
+	char *text = g_strdup_printf("Keep this size? Back to the old one in %d seconds.", left);
+
+	gtk_message_dialog_set_markup(GTK_MESSAGE_DIALOG(dialog), text);
+	g_free(text);
+	g_object_set_data(G_OBJECT(dialog), "left", GINT_TO_POINTER(left));
+	if (left == 0)
+		gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_NO);
+	return G_SOURCE_CONTINUE;
+}
+
+/* Without an answer the old size comes back: maybe nothing can be seen any more */
+static void screen_chosen(GtkListBox *list, GtkListBoxRow *row, gpointer data)
+{
+	char *old = g_strdup(g_object_get_data(G_OBJECT(list), "now"));
+	GtkWidget *dialog;
+	guint timer;
+
+	(void)data;
+	screen_run("set", g_object_get_data(G_OBJECT(row), "size"));
+	dialog = gtk_message_dialog_new(GTK_WINDOW(window), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
+					GTK_BUTTONS_YES_NO, "Keep this size? Back to the old one in 15 seconds.");
+	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_NO);
+	gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), GTK_RESPONSE_NO));
+	g_object_set_data(G_OBJECT(dialog), "left", GINT_TO_POINTER(15));
+	timer = g_timeout_add_seconds(1, screen_too_late, dialog);
+	if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_YES)
+		screen_run("save", NULL);
+	else if (old)
+		screen_run("set", old);
+	g_source_remove(timer);
+	gtk_widget_destroy(dialog);
+	g_free(old);
+	screen_fill();
+}
+
+static void screen_fill(void)
+{
+	char *out = NULL, **lines;
+	int i;
+
+	gtk_container_foreach(GTK_CONTAINER(screen_list), (GtkCallback)gtk_widget_destroy, NULL);
+	g_spawn_command_line_sync("kids-screen list", &out, NULL, NULL, NULL);
+	lines = g_strsplit(out ? out : "", "\n", -1);
+	for (i = 0; lines[i] && *lines[i]; i++) {
+		char *marks = strchr(lines[i], ' '), *text;
+		GtkWidget *w, *row = gtk_list_box_row_new();
+
+		if (marks)
+			*marks++ = 0;
+		if (marks && strchr(marks, '*'))
+			g_object_set_data_full(G_OBJECT(screen_list), "now", g_strdup(lines[i]), g_free);
+		text = g_strdup_printf("%s  %s%s", marks && strchr(marks, '*') ? "●" : "○", lines[i],
+				       marks && strchr(marks, '+') ? "  (sharpest)" : "");
+		w = label(text, NULL);
+		g_object_set(w, "margin", 10, NULL);
+		gtk_container_add(GTK_CONTAINER(row), w);
+		g_object_set_data_full(G_OBJECT(row), "size", g_strdup(lines[i]), g_free);
+		gtk_container_add(GTK_CONTAINER(screen_list), row);
+		g_free(text);
+	}
+	g_strfreev(lines);
+	g_free(out);
+	gtk_widget_show_all(screen_list);
+}
+
+static void screen_page(void)
+{
+	GtkWidget *box = page("screen", "Screen"), *scroll = gtk_scrolled_window_new(NULL, NULL);
+
+	add(box, label("A smaller size has larger letters and is faster on an old PC.", NULL));
+	screen_list = gtk_list_box_new();
+	gtk_list_box_set_selection_mode(GTK_LIST_BOX(screen_list), GTK_SELECTION_NONE);
+	g_signal_connect(screen_list, "row-activated", G_CALLBACK(screen_chosen), NULL);
+	gtk_container_add(GTK_CONTAINER(scroll), screen_list);
+	gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll), FALSE);
+	gtk_box_pack_start(GTK_BOX(box), scroll, TRUE, TRUE, 0);
+	screen_fill();
+}
+
 /* ---- help ---- */
 
 static void help_answer(gboolean ok, char *text)
@@ -406,6 +500,7 @@ static void open_settings(void)
 	wifi_page();
 	sound_page();
 	keyboard_page();
+	screen_page();
 	help_page();
 	gtk_stack_sidebar_set_stack(GTK_STACK_SIDEBAR(side), GTK_STACK(stack));
 	gtk_box_pack_start(GTK_BOX(line), side, FALSE, FALSE, 0);
