@@ -17,10 +17,14 @@ The stick does not change the disk of the laptop.
 
 ## Write the USB stick
 
-Everything on the stick is lost. Find its name first:
+Everything on the stick is lost, except with `--keep` (see below). Find its name first:
 
     ls /dev/disk/by-id/ | grep usb
     sudo scripts/write-usb.sh release/kids-linux-usb-0.1.4.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
+
+For an update of a stick with Kids Linux, add `--keep` after `write-usb.sh`. It saves the
+Wi-Fi, the keyboard, the pictures, the saved games and the browser first, and puts them
+back at the end.
 
 Then plug it into the laptop, switch on, open the boot menu (often F12, F9 or Esc) and
 choose the USB stick.
