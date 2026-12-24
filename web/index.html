@@ -42,7 +42,7 @@
   <a href="https://unkernel.dev">Runs on unkernel</a>
 </footer>
 <script type="module">
-import { BTN_LEFT, createKernel, domButtonToLinux, domCodeToLinux } from "./unkernel/web.mjs";
+import { BTN_LEFT, createAudioOut, createKernel, domButtonToLinux, domCodeToLinux } from "./unkernel/web.mjs";
 const $ = (id) => document.getElementById(id);
 const screen = $("screen"), ctx = screen.getContext("2d"), dec = new TextDecoder();
 // For tests/web-page.mjs
@@ -59,8 +59,12 @@ $("start").onclick = async () => {
 $("full").onclick = async () => { await screen.requestFullscreen(); screen.focus(); };
 
 async function boot() {
+  // Called from the click on Start: a browser allows sound only after a click
+  const sound = machine.sound = createAudioOut();
+  sound.resume();
   const cpus = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 1, 4) : 1;
   const vm = machine.vm = await createKernel({
+    sound,
     display: { width: 1280, height: 720 },
     // Something draws on the display: show it, and give it the keyboard
     onDisplay: (mode) => {

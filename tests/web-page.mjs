@@ -40,6 +40,11 @@ try {
   await sleep(game === "supertux2" ? 12000 : 7000);
   await p.picture(`${out}/${game}.png`);
   check(/\d/.test(await run(`pidof ${game} ${game}.bin`)), `${game} starts with a click`);
+  // Same Game has no music, Fifteen has no sound at all
+  if (["tuxpaint", "pingus", "supertux2"].includes(game)) {
+    for (let i = 0; i < 30 && !await p.js("machine.sound.playing"); i++) await sleep(500);
+    check(await p.js("machine.sound.playing"), `sound of ${game} ${JSON.stringify(await p.js("machine.sound.stats()"))}`);
+  }
   const errors = p.log.filter((l) => !/COOP\/COEP/.test(l));
   check(!errors.length, `no error in the page ${errors.slice(0, 3).join(" | ")}`);
 } finally { await p.close(); }
