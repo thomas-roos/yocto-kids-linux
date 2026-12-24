@@ -1,0 +1,105 @@
+{
+    "version": "1.0",
+    "description": "Kids Linux: games on old x86-64 laptops, usable with a mouse",
+    "sources": {
+        "bitbake": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://git.openembedded.org/bitbake"
+                    }
+                },
+                "branch": "master",
+                "rev": "ef4632f054810f1f1e33333da5de621dff2ac849"
+            },
+            "path": "bitbake"
+        },
+        "openembedded-core": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://git.openembedded.org/openembedded-core"
+                    }
+                },
+                "branch": "master",
+                "rev": "176ee54aaf44248135a8e87238b8553f54318f36"
+            },
+            "path": "openembedded-core"
+        },
+        "meta-openembedded": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://git.openembedded.org/meta-openembedded"
+                    }
+                },
+                "branch": "master",
+                "rev": "05bc2d66d5f3b3dd1121b299bbc596dea2a47e73"
+            },
+            "path": "meta-openembedded"
+        },
+        "meta-unkernel": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://github.com/thomas-roos/meta-unkernel.git"
+                    }
+                },
+                "branch": "master",
+                "rev": "3dbb6174617648975630c5d680e5001bfadf62b1"
+            },
+            "path": "meta-unkernel"
+        }
+    },
+    "bitbake-setup": {
+        "configurations": [
+            {
+                "name": "kids-qemu",
+                "description": "Kids Linux for QEMU x86-64, booted from a USB stick with BIOS",
+                "bb-layers": [
+                    "openembedded-core/meta",
+                    "meta-openembedded/meta-oe",
+                    "meta-openembedded/meta-python",
+                    "meta-openembedded/meta-multimedia",
+                    "meta-openembedded/meta-networking",
+                    "meta-openembedded/meta-filesystems"
+                ],
+                "bb-layers-file-relative": [
+                    "meta-kids"
+                ],
+                "oe-fragments": [
+                    "machine/qemux86-64",
+                    "distro/kids",
+                    "oe-core/yocto/sstate-mirror-cdn",
+                    "oe-core/rm-work"
+                ],
+                "setup-dir-name": "qemu",
+                "use-full-setup-dir-name": false
+            },
+            {
+                "name": "kids-unkernel",
+                "description": "Kids Linux in a web page: aarch64 on unkernel (Linux compiled to WebAssembly)",
+                "bb-layers": [
+                    "openembedded-core/meta",
+                    "meta-openembedded/meta-oe",
+                    "meta-openembedded/meta-python",
+                    "meta-openembedded/meta-multimedia",
+                    "meta-openembedded/meta-networking",
+                    "meta-openembedded/meta-filesystems",
+                    "meta-unkernel"
+                ],
+                "bb-layers-file-relative": [
+                    "meta-kids"
+                ],
+                "oe-fragments": [
+                    "machine/unkernel",
+                    "distro/kids",
+                    "oe-core/yocto/sstate-mirror-cdn",
+                    "oe-core/rm-work"
+                ],
+                "setup-dir-name": "unkernel",
+                "use-full-setup-dir-name": false
+            }
+        ]
+    }
+}

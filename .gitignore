@@ -1,0 +1,4 @@
+/bitbake-builds/
+/test-results/
+__pycache__/
+/release/

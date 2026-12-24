@@ -1,0 +1,89 @@
+# Plan
+
+Decisions and open work. The README says what works today.
+
+## Next steps
+
+1. **unkernel** (web page): games run smoothly with a mouse.
+2. **QEMU x86-64**: the same image, booted from a virtual USB stick with BIOS.
+3. **USB stick on a real laptop**: zram for PCs with little memory, a read-only system
+   with a separate partition for the pictures and saved games, so that pulling the
+   stick out does no harm.
+   - Hardware: `meta-kids/recipes-kernel/linux` turns on the drivers for sound, touch,
+     USB, Wi-Fi, disks and graphics, and the image has their firmware. QEMU can test
+     only a few of them, the rest needs real laptops.
+   - Wi-Fi: `wpa_supplicant.conf` on the FAT partition of the stick, as in
+     meta-aws-demos (recipe kids-wifi).
+   - Without Wi-Fi for now: Broadcom b43 and Intel ipw2100/ipw2200. Their firmware
+     may not be shared by us, so linux-firmware does not have it.
+4. **Installer on the stick** (wish of the owner, 2026-12-23): easy, and simply
+   overwrites the main disk of the laptop.
+   - **Off by default** (decision of the owner, 2026-12-24): only an image that is built
+     with a switch for it has the installer. A stick for the kids can never erase a disk.
+   - An entry of its own in the boot menu, not in the start menu of the kids: nobody
+     deletes a disk by accident while playing.
+   - It shows the size and the name of the disk and asks once. It never offers the
+     stick it runs from.
+   - It writes the same image as on the stick, then makes the last partition as big
+     as the disk.
+
+## Publishing (wish of the owner, 2026-12-23)
+
+- A public repository on GitHub, `thomas-roos/yocto-kids-linux`. First push when the
+  recipes build and bodnuti has checked them.
+- Once unkernel works: the same system in the browser on GitHub Pages, like
+  `scripts/publish-pages.sh` of meta-unkernel.
+  - Git on GitHub refuses files over 100 MB, a Pages site may have 1 GB. A larger image
+    needs a Pages deployment through GitHub Actions, or has to get smaller.
+  - The image contains GPL programs: link the sources of exactly that build.
+- The USB stick image for real laptops goes into a GitHub release once it is built. QEMU
+  is only the first test of it: there is one x86-64 image, with the drivers and the
+  firmware for real PCs. Name of the file: `kids-linux-usb-<version>.wic.xz`, without
+  the "qemux86-64" of the Yocto machine.
+  - Compressed (`.wic.xz`), with a checksum and the `.wic.bmap`. A file in a release
+    has to be under 2 GB.
+  - Built from `kids-image`, never from `kids-image-dev`: that one lets root log in
+    without a password.
+  - With it: how to write the stick on Linux, Windows and macOS, the licenses, and the
+    sources of the GPL programs. Say that it is a prototype until real laptops ran it.
+
+## Decisions
+
+| Topic | Decision | Reason |
+|---|---|---|
+| CPU | x86-64 baseline (`DEFAULTTUNE = "x86-64"`) | The default of oe-core, x86-64-v3, needs AVX2. A 64-bit Pentium 4 ends at SSE3 |
+| Boot | MBR and syslinux | PCs of that time have a BIOS, no UEFI |
+| Display | X11 with openbox | Also works without a usable 3D driver |
+| Start menu | Own small SDL2 program | Uses only libraries the games need, draws only when something changes |
+| Browser | Epiphany (WebKitGTK) from oe-core | Maintained with oe-core. YouTube plays with VP9 and Opus, free of patent fees |
+| Power button | A file that systemd waits for | No root rights for the user of the kids |
+
+## Games for children who cannot read yet
+
+- Every menu entry has to be clear from its picture alone.
+- Try GCompris (memory, colours, mouse practice, counting). It needs Qt 6, so test
+  first how fast it is without a 3D driver and on an old CPU.
+- Tux Paint: large buttons, no text tool, no printing, no question when leaving.
+- The harder games (Numbers, Pingus, SuperTux) stay, children grow into them. They come
+  after the easy ones in the menu.
+
+## Browser version (unkernel): keyboard
+
+The page of meta-unkernel gives the keyboard to the text window at the start
+(`term.focus()` in `index.html`). Games get the keys only after a click on the picture.
+With a graphical image the picture should have the keyboard from the start: a change for
+meta-unkernel.
+
+## Laptop image: what cost time
+
+- X as a normal user needs a login session on a virtual terminal (PAM + `TTYPath`), else
+  `Cannot open /dev/tty0`. unkernel has no virtual terminals and does not show this.
+- systemd gives a user at the screen `CAP_WAKE_ALARM`; bubblewrap (sandbox of WebKit) then
+  stops with "Unexpected capabilities". An empty list in pam_systemd means the default, so
+  name the capability and take it away again.
+- openbox has to start the menu (`--startup`). Started beside it, the screen stayed black
+  until the mouse moved.
+- `rootflags=noatime` stops the kernel: ext4 does not know it, it is not an option of the
+  file system.
+- Epiphany needs `libgles2-mesa`: libepoxy opens it itself, no package depends on it.
+- YouTube fills 1 GB of memory almost completely: compressed swap (zram) is worth trying.
