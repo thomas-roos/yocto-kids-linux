@@ -1,0 +1,19 @@
+#!/bin/sh
+# X session of Kids Linux. The X server is started again when it ends.
+export LANG=@LANG@
+cd "$HOME" || exit 1
+
+# SDL draws even simple pictures with OpenGL if it can. Old graphics cards are bad at
+# that, and with a broken driver the screen stays black. Games that are really 3D
+# choose OpenGL themselves.
+export SDL_FRAMEBUFFER_ACCELERATION=0 SDL_RENDER_DRIVER=software
+
+# Many sound chips start muted. Not every chip has all of these.
+for control in Master PCM Speaker Headphone; do
+    amixer -q sset "$control" 75% unmute 2> /dev/null
+done
+
+# openbox starts the menu when it is ready. If the menu opens its window earlier,
+# openbox may not see it before the mouse moves, and the screen stays black.
+exec openbox --config-file /usr/share/kids-session/openbox.xml \
+    --startup "sh -c 'kids-launcher; openbox --exit'"

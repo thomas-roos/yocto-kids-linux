@@ -1,0 +1,13 @@
+#!/bin/sh
+result() {
+    if [ "$1" -eq 0 ]; then echo "PASS: $2"; else echo "FAIL: $2"; fi
+}
+
+xmllint --noout /usr/share/kids-session/openbox.xml
+result $? "openbox configuration"
+
+sh -n /usr/bin/kids-session
+result $? "session script"
+
+systemd-analyze verify kids-poweroff.path kids-poweroff.service
+result $? "systemd units"

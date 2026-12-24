@@ -1,0 +1,8 @@
+[Unit]
+Description=Wait for the power button of the start menu
+
+[Path]
+PathExists=/run/kids/poweroff
+
+[Install]
+WantedBy=multi-user.target
