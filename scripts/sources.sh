@@ -41,6 +41,26 @@ for recipe in "${recipes[@]}"; do
         if [ -d "$dir" ]; then cp -r "$dir" "$work/$name/licenses/"; fi
     done
 done
+
+# The browser kernel has a ready-made busybox of Alpine Linux in it. The package names the
+# commit it was built from: get the source, the patches and the build script of that commit.
+while read -r apk; do
+    info=$(tar -xzOf "$apk" .PKGINFO 2> /dev/null || true)
+    commit=$(sed -n 's/^commit = //p' <<< "$info") origin=$(sed -n 's/^origin = //p' <<< "$info")
+    version=$(sed -n 's/^pkgver = \(.*\)-r[0-9]*$/\1/p' <<< "$info")
+    [ "$origin" = busybox ] || { echo "Unknown ready-made package: $apk"; exit 1; }
+    git init -q "$work/aports"
+    git -C "$work/aports" fetch -q --depth 1 --filter=blob:none https://github.com/alpinelinux/aports "$commit"
+    dir=$work/$name/sources/alpine-$origin-$version
+    mkdir "$dir"
+    git -C "$work/aports" -c remote.origin.url=https://github.com/alpinelinux/aports \
+        -c remote.origin.promisor=true archive "$commit" "main/$origin" | tar -x -C "$dir" --strip-components=2
+    file=$origin-$version.tar.bz2
+    curl -fsSL --retry 3 -o "$dir/$file" "https://busybox.net/downloads/$file" ||
+        curl -fsSL --retry 3 -o "$dir/$file" "https://downloads.yoctoproject.org/mirror/sources/$file"
+    (cd "$dir" && grep -E "^[0-9a-f]{128}  $file\$" APKBUILD | sha512sum -c -)
+done < <(find "$work/$name/sources" -name '*.apk')
+
 cp "$licenses"/*.manifest "$work/$name/"
 git archive --prefix=yocto-kids-linux/ HEAD | tar -x -C "$work/$name"
 cat > "$work/$name/README" <<EOF
