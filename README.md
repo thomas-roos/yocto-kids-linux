@@ -3,7 +3,20 @@
 A small Linux for children, for old laptops. It starts from a USB stick into a menu with
 large pictures and needs only the mouse. Built with the Yocto Project.
 
+**[Try it in your browser](https://thomas-roos.github.io/yocto-kids-linux/)** (nothing to
+install, all of it runs in the page) or
+**[download it for a USB stick](https://github.com/thomas-roos/yocto-kids-linux/releases/latest)**.
+
 ![The start menu: seven large pictures and a power button](docs/menu.png)
+
+| | |
+|---|---|
+| ![Tux Paint: a tree, the sun and a present, drawn with the mouse](docs/tuxpaint.png) | ![SuperTux in winter](docs/supertux.png) |
+| Tux Paint: draw, with stamps, magic and sounds | SuperTux: buttons on the screen, for the mouse |
+| ![The start screen of Pingus](docs/pingus.png) | ![Numbers: nine fields, eight numbers](docs/numbers.png) |
+| Pingus: lead the penguins home | Numbers: put them in order |
+
+In games without an exit for the mouse, the red house leads back to the menu.
 
 **Status: prototype.** Tested in QEMU, not yet on many real laptops.
 
@@ -17,10 +30,18 @@ The stick does not change the disk of the laptop.
 
 ## Write the USB stick
 
-Everything on the stick is lost, except with `--keep` (see below). Find its name first:
+Everything on the stick is lost. It needs 4 GB or more.
 
-    ls /dev/disk/by-id/ | grep usb
-    sudo scripts/write-usb.sh release/kids-linux-usb-0.1.4.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
+1. Download `kids-linux-usb-VERSION.wic.xz` from the
+   [latest release](https://github.com/thomas-roos/yocto-kids-linux/releases/latest).
+2. Write it to the stick, for example with [balenaEtcher](https://etcher.balena.io/)
+   (Windows, macOS, Linux). It reads the file as it is.
+
+On Linux, the script of this repository writes it and checks it:
+
+    xz -dk kids-linux-usb-VERSION.wic.xz
+    ls /dev/disk/by-id/ | grep usb        # the name of the stick
+    sudo scripts/write-usb.sh kids-linux-usb-VERSION.wic /dev/disk/by-id/usb-NAME_OF_THE_STICK
 
 For an update of a stick with Kids Linux, add `--keep` after `write-usb.sh`. It saves the
 Wi-Fi, the keyboard, the pictures, the saved games and the browser first, and puts them
@@ -99,7 +120,8 @@ What comes next is in [docs/PLAN.md](docs/PLAN.md).
 ## License
 
 The files of this repository: MIT, see [LICENSE](LICENSE). Patches have the license of the
-program they change. The programs in the image have their own licenses. Whoever passes on an image has to pass on their source code too:
+program they change. The programs in the image have their own licenses. Their source code
+is next to the images in each release. Whoever passes on an image has to pass it on too:
 
     scripts/sources.sh qemu kids-image release/sources.tar
 
