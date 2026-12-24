@@ -1,0 +1,57 @@
+#!/bin/sh
+# Everything that helps to find an error on a PC that is not here. The names of the
+# Wi-Fi networks are in it, but no passwords.
+section() { printf '\n## %s\n' "$1"; }
+driver() { [ -e "$1/driver" ] && basename "$(readlink "$1/driver")"; }
+
+grep PRETTY_NAME /etc/os-release
+date
+uptime
+for name in sys_vendor product_name product_version board_name bios_version; do
+    echo "$name: $(cat "/sys/class/dmi/id/$name" 2> /dev/null)"
+done
+grep -m 1 'model name' /proc/cpuinfo
+free -m
+
+section "PCI"
+for d in /sys/bus/pci/devices/*; do
+    [ -e "$d" ] || continue
+    echo "${d##*/} $(cat "$d/vendor" "$d/device" "$d/subsystem_vendor" "$d/subsystem_device" "$d/class" | tr '\n' ' ')$(driver "$d")"
+done
+section "USB"
+for d in /sys/bus/usb/devices/*; do
+    [ -e "$d/idVendor" ] && echo "${d##*/} $(cat "$d/idVendor" "$d/idProduct" "$d/product" 2> /dev/null | tr '\n' ' ')"
+    [ -e "$d/bInterfaceNumber" ] && echo "${d##*/} $(cat "$d/modalias") $(driver "$d")"
+done
+
+section "Wi-Fi and network"
+for d in /sys/class/rfkill/*; do
+    [ -e "$d" ] && echo "${d##*/} $(cat "$d/name" "$d/type" "$d/soft" "$d/hard" | tr '\n' ' ')"
+done
+ip addr
+ip route
+networkctl --no-pager -a status
+for d in /sys/class/net/*/phy80211; do
+    [ -e "$d" ] || continue
+    card=$(basename "${d%/phy80211}")
+    echo "# $card"
+    wpa_cli -p /run/wpa_supplicant -i "$card" status
+    wpa_cli -p /run/wpa_supplicant -i "$card" list_networks
+    wpa_cli -p /run/wpa_supplicant -i "$card" scan_results
+done
+
+section "Sound"
+cat /run/kids-sound.conf /proc/asound/cards /proc/asound/pcm
+for card in /proc/asound/card[0-9]*; do
+    [ -e "$card" ] || continue
+    amixer -c "${card##*card}" contents
+    cat "$card"/codec* 2> /dev/null
+done
+
+section "Services"
+systemctl --failed --no-pager
+ls -l /boot
+section "Drivers"
+cat /proc/modules
+section "Log"
+journalctl -b --no-pager -o short-monotonic

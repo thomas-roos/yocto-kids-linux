@@ -11,4 +11,4 @@ PTESTS_KIDS = "\
 "
 
 # These need the USB stick, udev, or simulated Wi-Fi cards from the kernel for real PCs
-PTESTS_KIDS:append:qemux86-64 = " kids-keyboard kids-sound kids-wifi"
+PTESTS_KIDS:append:qemux86-64 = " kids-keyboard kids-settings kids-sound kids-wifi"

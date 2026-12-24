@@ -1,0 +1,172 @@
+#!/bin/sh
+# The part of the settings that needs root. systemd starts it for every connection to
+# /run/kids-settings.sock, which only the user of the screen can open.
+# Request: the command in the first line, its values in the next ones.
+# Answer: the first line is "ok" or "error", then text for the screen.
+# For tests: KIDS_BOOT is another place for the files, KIDS_CARDS the Wi-Fi card to use
+boot=${KIDS_BOOT:-/boot}
+wifi=$boot/wpa_supplicant.conf
+
+error() {
+    printf 'error\n%s\n' "$1"
+    exit 0
+}
+cards() {
+    [ -z "$KIDS_CARDS" ] || { echo "$KIDS_CARDS"; return; }
+    for card in /sys/class/net/*/phy80211; do
+        [ -e "$card" ] && basename "${card%/phy80211}"
+    done
+}
+wpa() {
+    card=$1
+    shift
+    wpa_cli -p /run/wpa_supplicant -i "$card" "$@" 2> /dev/null
+}
+# The stick may be pulled out at any time: never leave half a file behind
+replace() {
+    sync "$1.new" 2> /dev/null
+    mv "$1.new" "$1" && sync
+}
+
+# Signal, security and name of every network in reach, the strongest first. Names are
+# written as wpa_supplicant does it, with \ before special characters.
+networks() {
+    for card in $(cards); do wpa "$card" scan_results; done | awk -F '\t' '
+        NF >= 5 && $5 != "" && $5 !~ /^(\\x00)+$/ {
+            kind = $4 ~ /PSK/ ? ($4 ~ /SAE/ ? "both" : "psk") : $4 ~ /SAE/ ? "sae" : $4 ~ /WPA|WEP|EAP|OWE/ ? "other" : "open"
+            if (!($5 in best) || $3 + 0 > best[$5]) { best[$5] = $3 + 0; how[$5] = kind }
+        }
+        END { for (name in best) printf "%d\t%s\t%s\n", best[name], how[name], name }' | sort -rn
+}
+
+# Names in the text file, written in the same way
+known() {
+    LC_ALL=C sed -n -e 's/\r$//' -e 's/^[ \t]*ssid=P"\(.*\)"[ \t]*$/\1/p' -e 't' \
+        -e 's/^[ \t]*ssid="\(.*\)"[ \t]*$/\1/p' "$wifi" 2> /dev/null |
+        grep -vxE 'NAME OF THE WI-FI|ANOTHER WI-FI'
+}
+
+wifi_status() {
+    all=$(cards)
+    [ -n "$all" ] || error "This PC has no Wi-Fi card, or Linux has no driver for it."
+    for card in $all; do
+        status=$(wpa "$card" status)
+        case $status in *wpa_state=COMPLETED*) ;; *) continue ;; esac
+        name=$(echo "$status" | sed -n 's/^ssid=//p')
+        if ip -4 addr show dev "$card" | grep -q 'inet '; then
+            printf 'ok\nConnected to %s\n' "$name"
+        else
+            printf 'ok\nConnected to %s, waiting for an address from the router...\n' "$name"
+        fi
+        exit 0
+    done
+    grep -qs 1 /sys/class/rfkill/*/hard && error "Wi-Fi is switched off with a switch or a key of the PC."
+    for card in $all; do
+        systemctl -q is-active "kids-wifi@$card" && running=1
+        journalctl -q -b -u "kids-wifi@$card" -n 20 --no-pager -o cat | grep -q 'reason=WRONG_KEY' && wrong=1
+    done
+    [ -n "$running" ] || error "The Wi-Fi file on the stick has a mistake. Choose a network here to write a new one."
+    [ -n "$(known)" ] || error "No network is set up yet. Choose one from the list."
+    [ -z "$wrong" ] || error "The password is wrong. Choose the network again."
+    seen=$(networks | cut -f3)
+    for name in $(known | tr ' ' '\001'); do
+        name=$(echo "$name" | tr '\001' ' ')
+        echo "$seen" | grep -qxF -- "$name" && error "Connecting to $name..."
+    done
+    error "Not in reach: $(known | head -n 1). Is the name right? Many old laptops only see networks with 2.4 GHz."
+}
+
+wifi_scan() {
+    [ -n "$(cards)" ] || error "This PC has no Wi-Fi card, or Linux has no driver for it."
+    for card in $(cards); do wpa "$card" scan > /dev/null; done
+    # Cards for 2.4 and 5 GHz need longer
+    sleep 4
+    for _ in 1 2 3 4 5; do
+        found=$(networks)
+        [ -z "$found" ] || break
+        sleep 2
+    done
+    printf 'ok\n%s\n' "$found"
+}
+
+wifi_set() {
+    IFS= read -r name
+    IFS= read -r kind
+    IFS= read -r password
+    [ -n "$name" ] || error "The name is missing."
+    case $kind in
+        open) security='    key_mgmt=NONE' ;;
+        psk) security='' ;;
+        both) security='    key_mgmt=WPA-PSK SAE
+    ieee80211w=1' ;;
+        sae) security='    key_mgmt=SAE
+    ieee80211w=2' ;;
+        *) error "This kind of network is not supported." ;;
+    esac
+    if [ "$kind" != open ]; then
+        printf %s "$password" | LC_ALL=C grep -q '[^ -~]' && error "The password has a letter that Wi-Fi does not allow."
+        { [ ${#password} -ge 8 ] && [ ${#password} -le 63 ]; } || error "The password must have 8 to 63 characters."
+        security="    psk=\"$password\"${security:+
+$security}"
+    fi
+    case $name in *\\*) quoted="P\"$name\"" ;; *) quoted="\"$name\"" ;; esac
+
+    # A file with a mistake is kept under another name
+    if [ -e "$wifi" ] && [ -n "$(cards)" ]; then
+        for card in $(cards); do systemctl -q is-active "kids-wifi@$card" && good=1; done
+        [ -n "$good" ] || mv "$wifi" "$wifi.old"
+    fi
+    # Without the old entry for this network and the examples, the new one is the first choice
+    [ -e "$wifi" ] || echo "# Wi-Fi of Kids Linux" > "$wifi"
+    umask 077
+    NAME=$quoted awk '
+        { sub(/\r$/, "") }
+        /^[ \t]*network=\{/ { block = $0; inside = 1; drop = 0; next }
+        inside {
+            block = block "\n" $0
+            line = $0
+            gsub(/^[ \t]+|[ \t]+$/, "", line)
+            if (line == "ssid=" ENVIRON["NAME"] || line == "ssid=\"NAME OF THE WI-FI\"" || line == "ssid=\"ANOTHER WI-FI\"") drop = 1
+            if (line ~ /^priority=[0-9]+$/ && substr(line, 10) + 0 > top) top = substr(line, 10) + 0
+            if (line == "}") { if (!drop) print block; inside = 0 }
+            next
+        }
+        { print }
+        END { exit top + 1 > 200 ? 200 : top + 1 }' "$wifi" > "$wifi.new"
+    priority=$?
+    printf 'network={\n    ssid=%s\n%s\n    priority=%s\n}\n' "$quoted" "$security" "$priority" >> "$wifi.new"
+    replace "$wifi" || error "The stick cannot be written."
+    for card in $(cards); do systemctl restart "kids-wifi@$card"; done
+    printf 'ok\nSaved. Connecting to %s...\n' "$name"
+}
+
+keyboard() {
+    read -r layout
+    case $layout in '' | *[!a-z]*) error "Unknown keyboard." ;; esac
+    [ -f "/usr/share/X11/xkb/symbols/$layout" ] || error "Unknown keyboard."
+    file=$boot/keyboard.conf
+    [ -e "$file" ] || printf 'layout=\nvariant=\n' > "$file"
+    grep -q '^[ \t]*layout' "$file" || echo 'layout=' >> "$file"
+    sed -e "s/^[ \t]*layout[ \t]*=.*/layout=$layout/" -e 's/^[ \t]*variant[ \t]*=.*/variant=/' "$file" > "$file.new"
+    replace "$file" || error "The stick cannot be written."
+    [ "$boot" != /boot ] || kids-keyboard
+    printf 'ok\nSaved. It is used after the next start.\n'
+}
+
+report() {
+    kids-report > /run/report.txt 2>&1
+    cp /run/report.txt "$boot/report.txt.new" && replace "$boot/report.txt" || error "The stick cannot be written."
+    printf 'ok\nSaved as report.txt on the USB stick, in the part "boot".\n'
+}
+
+read -r command
+case $command in
+    wifi-status) wifi_status ;;
+    wifi-scan) wifi_scan ;;
+    wifi-set) wifi_set ;;
+    keyboard) keyboard ;;
+    report) report ;;
+    console) systemctl start kids-console && printf 'ok\n' || error "The console does not start." ;;
+    console-stop) systemctl stop kids-console; echo ok ;;
+    *) error "Unknown command." ;;
+esac

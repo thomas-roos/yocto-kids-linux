@@ -1,0 +1,12 @@
+[Unit]
+Description=Settings of Kids Linux that need root
+
+[Socket]
+ListenStream=/run/kids-settings.sock
+SocketUser=xuser
+SocketMode=0600
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

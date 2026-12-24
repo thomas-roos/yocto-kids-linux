@@ -1,0 +1,7 @@
+[Unit]
+Description=Console with all rights, opened from the settings
+
+[Service]
+Environment=DISPLAY=:0 HOME=/root TERM=xterm
+WorkingDirectory=/root
+ExecStart=/usr/bin/xterm -fa "Liberation Mono" -fs 14 -bg black -fg white -title Console -e /bin/sh -l

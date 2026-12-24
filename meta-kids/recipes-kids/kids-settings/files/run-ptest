@@ -1,0 +1,41 @@
+#!/bin/sh
+dir=$(mktemp -d)
+export KIDS_BOOT="$dir"
+trap 'rm -rf "$dir"' EXIT
+
+check() {
+    name=$1
+    shift
+    if "$@"; then echo "PASS: $name"; else echo "FAIL: $name"; fi
+}
+ask() { printf "$1" | kids-admin; }
+says() { ask "$1" | head -n 1 | grep -qx "$2"; }
+has() { grep -qxF -- "$1" "$dir/wpa_supplicant.conf"; }
+hasnt() { ! has "$1"; }
+
+printf '# Wi-Fi\r\nnetwork={\r\n    ssid="NAME OF THE WI-FI"\r\n    psk="PASSWORD"\r\n}\r\n' > "$dir/wpa_supplicant.conf"
+check "new network" says 'wifi-set\nKinder WLAN\npsk\ngeheim "# 12\n' ok
+check "name with a space" has '    ssid="Kinder WLAN"'
+check "password with a quotation mark" has '    psk="geheim "# 12"'
+check "examples are gone" hasnt '    ssid="NAME OF THE WI-FI"'
+says 'wifi-set\nOma\nboth\n12345678\n' ok
+check "the newest network has the highest priority" has '    priority=2'
+check "WPA2 and WPA3" has '    key_mgmt=WPA-PSK SAE'
+says 'wifi-set\nKinder WLAN\npsk\nneues Passwort\n' ok
+check "new password replaces the old one" [ "$(grep -c 'Kinder WLAN' "$dir/wpa_supplicant.conf")" = 1 ]
+check "the other network stays" has '    ssid="Oma"'
+check "special characters in the name" says 'wifi-set\nCaf\\xc3\\xa9\nopen\n\n' ok
+check "they are written for wpa_supplicant" has '    ssid=P"Caf\xc3\xa9"'
+cp "$dir/wpa_supplicant.conf" "$dir/before"
+check "short password is refused" says 'wifi-set\nX\npsk\n1234567\n' error
+check "umlaut in the password is refused" says 'wifi-set\nX\npsk\nGru\303\237 an alle\n' error
+check "a refused network changes nothing" cmp -s "$dir/before" "$dir/wpa_supplicant.conf"
+
+printf '# x\r\nlayout = de\r\nvariant=nodeadkeys\r\n' > "$dir/keyboard.conf"
+check "keyboard" says 'keyboard\nfr\n' ok
+check "keyboard is in the file" grep -qx 'layout=fr' "$dir/keyboard.conf"
+check "unknown keyboard is refused" says 'keyboard\n../x\n' error
+check "report" says 'report\n' ok
+check "the report has the log" grep -q 'systemd\[1\]' "$dir/report.txt"
+check "unknown command is refused" says 'reboot\n' error
+check "only the user of the screen opens the socket" [ "$(stat -c '%U %a' /run/kids-settings.sock)" = "xuser 600" ]

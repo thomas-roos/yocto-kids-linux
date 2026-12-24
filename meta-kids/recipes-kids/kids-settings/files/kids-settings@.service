@@ -1,0 +1,10 @@
+[Unit]
+Description=Settings of Kids Linux that need root
+RequiresMountsFor=/boot
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/bin/kids-admin
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
