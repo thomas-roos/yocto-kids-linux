@@ -8,6 +8,8 @@ LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384
 
 SRC_URI = "\
     file://20-keyboard.conf.in \
+    file://50_kids.gschema.override \
+    file://gtk-settings.ini \
     file://kids-poweroff.path \
     file://kids-poweroff.service \
     file://kids-session.in \
@@ -18,7 +20,7 @@ SRC_URI = "\
 
 S = "${UNPACKDIR}"
 
-inherit allarch features_check ptest systemd update-alternatives
+inherit allarch features_check gsettings ptest systemd update-alternatives
 
 REQUIRED_DISTRO_FEATURES = "systemd x11"
 
@@ -36,6 +38,9 @@ do_install() {
     sed 's:@LAYOUT@:${KIDS_XKB_LAYOUT}:' ${S}/20-keyboard.conf.in \
         > ${D}${sysconfdir}/X11/xorg.conf.d/20-keyboard.conf
     install -Dm 0644 ${S}/openbox.xml ${D}${datadir}/kids-session/openbox.xml
+    install -Dm 0644 ${S}/gtk-settings.ini ${D}${sysconfdir}/gtk-3.0/settings.ini
+    install -Dm 0644 ${S}/gtk-settings.ini ${D}${sysconfdir}/gtk-4.0/settings.ini
+    install -Dm 0644 ${S}/50_kids.gschema.override ${D}${datadir}/glib-2.0/schemas/50_kids.gschema.override
     install -Dm 0644 ${S}/kids-tmpfiles.conf ${D}${nonarch_libdir}/tmpfiles.d/kids.conf
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${S}/kids-poweroff.path ${S}/kids-poweroff.service ${D}${systemd_system_unitdir}/

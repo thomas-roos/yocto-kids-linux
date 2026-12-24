@@ -1,0 +1,3 @@
+# The browser starts without the pages of the last time
+[org.gnome.Epiphany]
+restore-session-policy='crashed'

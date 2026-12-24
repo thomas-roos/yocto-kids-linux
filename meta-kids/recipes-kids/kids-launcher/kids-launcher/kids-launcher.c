@@ -15,16 +15,19 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 
 #include "SDL.h"
 #include "SDL_image.h"
+#include "SDL_syswm.h"
 #include "SDL_ttf.h"
 
 #define MAX_APPS 24
 #define HOME_SIZE 48
 #define HOME_POLL_MS 200
 #define KILL_AFTER_MS 4000
+#define NO_WINDOW_MS 3000
 #define DOUBLE_CLICK_MS 400
 
 #ifndef DATADIR
@@ -369,6 +372,48 @@ static void start(int i)
 static Display *home_dpy;
 static Window home;
 
+/* A window can be gone before the question about it arrives. Xlib would exit. */
+static int ignore_error(Display *dpy, XErrorEvent *e)
+{
+	(void)dpy;
+	(void)e;
+	return 0;
+}
+
+/* Is a window of a program on the screen? The window manager keeps the list. */
+static bool window_visible(void)
+{
+	SDL_SysWMinfo menu;
+	Atom type;
+	int format;
+	unsigned long n = 0, rest, i;
+	unsigned char *data = NULL;
+	bool visible = false;
+
+	home_dpy = home_dpy ? home_dpy : XOpenDisplay(NULL);
+	SDL_VERSION(&menu.version);
+	if (!home_dpy || !SDL_GetWindowWMInfo(window, &menu))
+		return true;
+	if (XGetWindowProperty(home_dpy, DefaultRootWindow(home_dpy),
+			       XInternAtom(home_dpy, "_NET_CLIENT_LIST", False), 0, 256, False,
+			       XA_WINDOW, &type, &format, &n, &rest, &data) != Success ||
+	    type != XA_WINDOW || format != 32) {
+		if (data)
+			XFree(data);
+		return true;
+	}
+	for (i = 0; i < n && !visible; i++) {
+		Window w = ((Window *)data)[i];
+		XWindowAttributes a;
+
+		/* A minimized window is not viewable */
+		visible = w != menu.info.x11.window && XGetWindowAttributes(home_dpy, w, &a) &&
+			  a.map_state == IsViewable;
+	}
+	XFree(data);
+	return visible;
+}
+
 static void draw_home(void)
 {
 	/* A house, in 1/24 of the button */
@@ -455,7 +500,7 @@ static int app_at(SDL_Point p)
 
 static void loop(void)
 {
-	Uint32 closing = 0, last_click = 0;
+	Uint32 closing = 0, last_click = 0, seen = 0;	/* seen: last time with a window */
 	int hover = -1;
 	bool dirty = true, quit = false;
 
@@ -507,12 +552,25 @@ static void loop(void)
 			kill(-child, SIGTERM);
 			closing = SDL_GetTicks() | 1;
 		}
+		/*
+		 * Minimized, or closed but still at work: the menu is on the screen, so it
+		 * has to work. A program that has not opened its window yet may take its time.
+		 */
+		if (!closing) {
+			if (window_visible()) {
+				seen = SDL_GetTicks() | 1;
+			} else if (seen && SDL_GetTicks() - seen > NO_WINDOW_MS) {
+				kill(-child, SIGTERM);
+				closing = SDL_GetTicks() | 1;
+			}
+		}
 		if (closing && SDL_GetTicks() - closing > KILL_AFTER_MS)
 			kill(-child, SIGKILL);
 		if (waitpid(child, NULL, WNOHANG) == child) {
 			close_home();
 			child = 0;
 			closing = 0;
+			seen = 0;
 			running = -1;
 			hover = -1;
 			dirty = true;
@@ -558,6 +616,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "SDL: %s\n", SDL_GetError());
 		return 1;
 	}
+	XSetErrorHandler(ignore_error);
 	window = SDL_CreateWindow("kids-launcher", 0, 0, 1024, 768,
 				  shot ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 	ren = window ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE) : NULL;

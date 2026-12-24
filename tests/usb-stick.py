@@ -69,6 +69,27 @@ with VM("kids-image-dev", tcg=TCG) as vm:
         code, out = vm.run(f"pgrep -l {name}")
         check(code == 0, f"{label} starts with a click", out)
         vm.run(f"killall -9 {name}; sleep 2", 30 * SLOW)
+    if "first" not in sys.argv:
+        # Close the browser like a person does. The menu must work again after that.
+        def menu_works(how):
+            time.sleep(6 * SLOW)
+            vm.click(*spots[1])
+            time.sleep(tiles["samegame"] * SLOW)
+            check(vm.run("pidof samegame")[0] == 0, f"the menu works after {how}")
+            vm.run("killall samegame; sleep 2", 30 * SLOW)
+
+        for spot, how in ((spots[5], "closing Videos"), (spots[6], "closing Internet"), (spots[5], "Videos again")):
+            vm.click(*spot)
+            time.sleep(12 * SLOW)
+            vm.picture(OUT / f"{how.replace(' ', '-')}.png")
+            vm.click(0.978, 0.035)
+            menu_works(how)
+        # Without our settings the browser has a button to minimize it
+        vm.run("mv /etc/gtk-4.0/settings.ini /tmp")
+        vm.click(*spots[6])
+        time.sleep(12 * SLOW)
+        vm.click(0.92, 0.035)
+        menu_works("minimizing the browser")
     illegal = vm.run("dmesg | grep -iE 'invalid opcode|segfault|oops|BUG:'")[1]
     check(not illegal, "no crash in the kernel log", illegal)
     code, _ = vm.run("pidof kids-launcher")

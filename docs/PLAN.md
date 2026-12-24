@@ -104,3 +104,6 @@ meta-unkernel.
 - Sound: ALSA uses card 0, on many laptops HDMI, and the card can be ready after the start
   of the menu. udev runs kids-sound for each card. The tests record the sound of QEMU, as
   a running sound card alone does not tell that something is heard.
+- Browser: `--new-window` opens a second, empty window on a fresh start. GTK shows a
+  minimize button, and without a task bar a minimized window is lost. The tests must close
+  programs with the mouse: `killall` hides such problems.
