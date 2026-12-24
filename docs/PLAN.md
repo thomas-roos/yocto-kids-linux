@@ -87,3 +87,13 @@ meta-unkernel.
   file system.
 - Epiphany needs `libgles2-mesa`: libepoxy opens it itself, no package depends on it.
 - YouTube fills 1 GB of memory almost completely: compressed swap (zram) is worth trying.
+
+## Tests of the recipes: what cost time
+
+- libsdl2 of oe-core has no `dummy` video driver, so the ptests use the virtual screen
+  `Xvfb`. Without `-noreset` it starts again whenever its last program ends, and refuses
+  the next one for a moment.
+- Tux Paint answers a terminate signal with the question whether to quit: it does not
+  hang. Tests need `timeout -k`.
+- SuperTux without `network` still included `curl.h`. On x86-64 the header was there by
+  chance, the unkernel build found it.

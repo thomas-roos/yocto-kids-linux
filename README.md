@@ -3,6 +3,8 @@
 A small Linux for children, for old laptops. It starts from a USB stick into a menu with
 large pictures and needs only the mouse. Built with the Yocto Project.
 
+![The start menu: seven large pictures and a power button](docs/menu.png)
+
 **Status: prototype.** Tested in QEMU, not yet on many real laptops.
 
 | | |
