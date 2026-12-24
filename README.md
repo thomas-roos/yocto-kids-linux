@@ -87,9 +87,16 @@ French. With a layout that does not exist, the keyboard stays German.
 system for the browser, with
 [meta-unkernel](https://github.com/thomas-roos/meta-unkernel).
 
+`scripts/web.sh TAG` makes a web page of it, and the workflow `pages.yml` publishes that page
+from a release. `tests/web-page.mjs` tests it.
+
 What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## License
 
 The files of this repository: MIT, see [LICENSE](LICENSE). Patches have the license of the
-program they change. The programs in the image have their own licenses.
+program they change. The programs in the image have their own licenses. Whoever passes on an image has to pass on their source code too:
+
+    scripts/sources.sh qemu kids-image release/sources.tar
+
+collects the sources, patches, recipes and license texts of exactly that image.

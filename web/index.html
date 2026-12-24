@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Linux in the browser</title>
+<!-- Lets the machine use more than one CPU: reloads the page once -->
+<script src="coi-serviceworker.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #4aa3e8; color: #10263c; font: 17px/1.5 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #intro { max-width: 34em; margin: 16px; padding: 20px 28px; background: #ffffffe6; border-radius: 20px; }
+  h1 { margin: 0 0 8px; }
+  button { font: inherit; border: 0; border-radius: 12px; cursor: pointer; }
+  #start { padding: 14px 40px; font-size: 24px; font-weight: bold; background: #45a757; color: #fff; }
+  #start:disabled { background: #65788a; cursor: wait; }
+  #screen { width: min(100vw, (100vh - 40px) * 16 / 9); aspect-ratio: 16 / 9; cursor: none; outline: 0; touch-action: none; }
+  #screen:fullscreen { width: 100vw; height: 100vh; object-fit: contain; }
+  footer { height: 40px; display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; }
+  footer a { color: inherit; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="intro">
+    <h1>Kids Linux</h1>
+    <p>A small Linux for children on old laptops, started from a USB stick. Here you can try
+      it: the whole system runs in this browser tab.</p>
+    <p><button id="start">Start</button> <span id="status" role="status"></span></p>
+    <p>For a PC with a mouse and an up-to-date browser. It loads up to @SIZE@ MB while you
+      play. It is slower than on a real laptop, and has no videos and no internet. Nothing
+      is saved.</p>
+  </div>
+  <canvas id="screen" width="1280" height="720" tabindex="0" hidden></canvas>
+</main>
+<footer>
+  <button id="full" hidden>Full screen</button>
+  <a href="https://github.com/thomas-roos/yocto-kids-linux">Project and USB stick</a>
+  <a href="https://github.com/thomas-roos/yocto-kids-linux/releases/tag/@TAG@">Source code and licenses</a>
+  <a href="https://unkernel.dev">Runs on unkernel</a>
+</footer>
+<script type="module">
+import { BTN_LEFT, createKernel, domButtonToLinux, domCodeToLinux } from "./unkernel/web.mjs";
+const $ = (id) => document.getElementById(id);
+const screen = $("screen"), ctx = screen.getContext("2d"), dec = new TextDecoder();
+// For tests/web-page.mjs
+const machine = window.machine = { vm: null, text: "" };
+
+$("start").onclick = async () => {
+  $("start").disabled = true;
+  $("status").textContent = "Starting, this takes a moment...";
+  try { await boot(); } catch (e) {
+    console.error(e);
+    $("status").textContent = `This browser cannot run it: ${e.message}`;
+  }
+};
+$("full").onclick = async () => { await screen.requestFullscreen(); screen.focus(); };
+
+async function boot() {
+  const cpus = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 1, 4) : 1;
+  const vm = machine.vm = await createKernel({
+    display: { width: 1280, height: 720 },
+    // Something draws on the display: show it, and give it the keyboard
+    onDisplay: (mode) => {
+      if (!mode) return;
+      Object.assign(screen, { width: mode.width, height: mode.height, hidden: false });
+      $("intro").hidden = true;
+      $("full").hidden = !screen.requestFullscreen;
+      screen.focus();
+    },
+    // The name of the image has its checksum. The servers of GitHub Pages give one file
+    // different ETags, so only the size is compared.
+    distro: { kind: "http", url: new URL("@IMAGE@", location.href).href, ignoreValidator: true },
+    disks: [{ kind: "data", template: "bundled", name: "kids-linux", mode: "snapshot" }],
+    cpus,
+    ...(cpus > 1 ? { worker: true } : {}),
+    consoleSize: { cols: 120, rows: 40 },
+    onOutput: (bytes) => { machine.text = (machine.text + dec.decode(bytes)).slice(-20000); },
+  });
+  (function draw() {
+    const f = !screen.hidden && vm.frame();
+    if (f) ctx.putImageData(new ImageData(f.data, f.width, f.height), 0, 0);
+    requestAnimationFrame(draw);
+  })();
+  const key = (down) => (e) => {
+    const code = domCodeToLinux(e.code);
+    if (code && vm.evdev.keyboardOpen) { vm.evdev.key(code, down); e.preventDefault(); }
+  };
+  screen.onkeydown = key(true);
+  screen.onkeyup = key(false);
+  // In full screen the picture may have bars at its sides
+  const move = (e) => {
+    const w = screen.clientWidth, h = screen.clientHeight, s = Math.min(w / screen.width, h / screen.height);
+    const part = (at, size, inner) => Math.max(0, Math.min(1, (at - (size - inner) / 2) / inner));
+    vm.evdev.moveTo(part(e.offsetX, w, screen.width * s), part(e.offsetY, h, screen.height * s));
+  };
+  const button = (down) => (e) => {
+    if (down) { screen.focus(); screen.setPointerCapture(e.pointerId); }
+    move(e);
+    vm.evdev.tabletButton(domButtonToLinux(e.button) ?? BTN_LEFT, down);
+  };
+  screen.onpointermove = move;
+  screen.onpointerdown = button(true);
+  screen.onpointerup = button(false);
+  screen.oncontextmenu = (e) => e.preventDefault();
+  vm.exited.then(() => {
+    screen.hidden = $("full").hidden = true;
+    $("intro").hidden = false;
+    $("status").textContent = "Switched off. Load the page again to start.";
+  });
+}
+</script>
+</body>
+</html>
