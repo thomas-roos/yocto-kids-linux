@@ -25,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'kids-linux-web-*.tar'
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'kids-linux-web-*[0-9].tar'
           mkdir site
           tar -xf kids-linux-web-*.tar -C site
       - uses: actions/upload-pages-artifact@v5
