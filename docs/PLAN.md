@@ -108,6 +108,10 @@ meta-unkernel.
   minimize button, and without a task bar a minimized window is lost. The tests must close
   programs with the mouse: `killall` hides such problems.
 
+- `/bin/sh` is bash on Fedora and dash on Debian and Ubuntu. Tux Paint did not install
+  there (`mkdir {16x16,22x22}`). Before recipes go to other layers, build them once with
+  dash as `/bin/sh`.
+
 ## First real laptop (Toshiba Satellite Pro L350): what cost time
 
 - Sound was very quiet: `Master` and `Speaker` at 75 % each add up to -32 dB. Only one
