@@ -27,7 +27,7 @@ UPSTREAM_CHECK_REGEX = "tuxpaint/(?P<pver>\d+(\.\d+)+)/"
 
 inherit gettext gtk-icon-cache mime-xdg pkgconfig ptest
 
-# The plugins are not compiled with OPTFLAGS
+# The plugins are not compiled with OPTFLAGS. The Makefile needs bash: mkdir .../{16x16,22x22}
 EXTRA_OEMAKE = "\
     CC='${CC} ${DEBUG_PREFIX_MAP}' \
     GPERF='${STAGING_BINDIR_NATIVE}/gperf' \
@@ -36,6 +36,7 @@ EXTRA_OEMAKE = "\
     OPTFLAGS='${CFLAGS} -ffast-math' \
     PACKAGE_ONLY=yes \
     PREFIX='${prefix}' \
+    SHELL=bash \
 "
 
 # imagemagick-native has the names magick.im7 and so on, the Makefile calls the plain ones
