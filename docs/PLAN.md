@@ -142,6 +142,7 @@ meta-unkernel.
 |---|---|---|
 | SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | closed on 2026-12-26: no AI, option not wanted. We keep both patches |
 | Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | merged on 2026-12-26, only SuperTux stays here |
+| Freeciv: Qt client only with meta-qt6. Then we can drop meta-qt6, meta-gnome stays | [meta-games 70](https://github.com/cazfi/meta-games/pull/70) | open |
 | `libimagequant` 4.4.1 (Rust, from meta-games until then) | openembedded-devel mailing list | not sent yet |
 | Crate versions with `+`, replaces `kids-sources.bbclass` | bitbake-devel mailing list | not sent yet |
 
