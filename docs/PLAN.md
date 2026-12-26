@@ -134,8 +134,8 @@ meta-unkernel.
 
 | Change | Where | State |
 |---|---|---|
-| SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | open |
-| Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | open |
+| SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | closed on 2026-12-26: no AI, option not wanted. We keep both patches |
+| Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | merged on 2026-12-26 |
 | `libimagequant` 4.4.1 (Rust, here still 2.18 in C) | openembedded-devel mailing list | not sent yet |
 | Crate versions with `+`, replaces `kids-sources.bbclass` | bitbake-devel mailing list | not sent yet |
 
