@@ -7,8 +7,9 @@ SECTION = "games"
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE.txt;md5=d32239bcb673463ab874e80d47fae504"
 
-# Sent to meta-games: https://github.com/cazfi/meta-games/pull/69. Remove it here once it
-# is merged and the layer is used.
+# meta-games has this recipe, too. Ours stays: the start menu needs --mobile-controls, and
+# SuperTux does not take the patches.
+DEFAULT_PREFERENCE = "1"
 
 DEPENDS = "\
     fmt freetype glew glm libogg libpng libsdl2 libsdl2-image libsdl2-ttf \
