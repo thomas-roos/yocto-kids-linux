@@ -38,6 +38,30 @@
             },
             "path": "meta-openembedded"
         },
+        "meta-qt6": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://code.qt.io/yocto/meta-qt6.git"
+                    }
+                },
+                "branch": "dev",
+                "rev": "b0332bdf384ec6a3131c01d33b970655236446f7"
+            },
+            "path": "meta-qt6"
+        },
+        "meta-games": {
+            "git-remote": {
+                "remotes": {
+                    "origin": {
+                        "uri": "https://github.com/cazfi/meta-games"
+                    }
+                },
+                "branch": "main",
+                "rev": "8aa9cef73a010428a71c2b67545ab9bd1698432a"
+            },
+            "path": "meta-games"
+        },
         "meta-unkernel": {
             "git-remote": {
                 "remotes": {
@@ -62,7 +86,10 @@
                     "meta-openembedded/meta-python",
                     "meta-openembedded/meta-multimedia",
                     "meta-openembedded/meta-networking",
-                    "meta-openembedded/meta-filesystems"
+                    "meta-openembedded/meta-filesystems",
+                    "meta-openembedded/meta-gnome",
+                    "meta-qt6",
+                    "meta-games"
                 ],
                 "bb-layers-file-relative": [
                     "meta-kids"
@@ -86,6 +113,9 @@
                     "meta-openembedded/meta-multimedia",
                     "meta-openembedded/meta-networking",
                     "meta-openembedded/meta-filesystems",
+                    "meta-openembedded/meta-gnome",
+                    "meta-qt6",
+                    "meta-games",
                     "meta-unkernel"
                 ],
                 "bb-layers-file-relative": [
