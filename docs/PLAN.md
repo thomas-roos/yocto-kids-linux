@@ -113,8 +113,8 @@ meta-unkernel.
   dash as `/bin/sh`.
 
 - meta-games needs meta-qt6, and its bbappend for libarchive has a patch with the same name
-  as one of oe-core, but older: without the fix for libarchive 3.8.11. It wins silently, and
-  almost everything is built again. `kids.conf` masks the bbappends of meta-qt6.
+  as one of oe-core, but older: without the fix for libarchive 3.8.11. It is there for
+  the Windows SDK, but wins silently in all builds, and almost everything is built again. `kids.conf` masks the bbappends of meta-qt6.
 - BitBake has no layer priorities any more. If two layers have the same version of a
   recipe, `DEFAULT_PREFERENCE` decides.
 
@@ -143,6 +143,7 @@ meta-unkernel.
 | SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | closed on 2026-12-26: no AI, option not wanted. We keep both patches |
 | Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | merged on 2026-12-26, only SuperTux stays here |
 | Freeciv: Qt client only with meta-qt6. Then we can drop meta-qt6, meta-gnome stays | [meta-games 70](https://github.com/cazfi/meta-games/pull/70) | open |
+| libarchive: patch copy only for mingw32 | meta-qt6, Qt Gerrit | not sent yet, needs a Gerrit account |
 | `libimagequant` 4.4.1 (Rust, from meta-games until then) | openembedded-devel mailing list | not sent yet |
 | Crate versions with `+`, replaces `kids-sources.bbclass` | bitbake-devel mailing list | not sent yet |
 
