@@ -12,6 +12,9 @@ result $? "session script"
 systemd-analyze verify kids-poweroff.path kids-poweroff.service
 result $? "systemd units"
 
+udevadm verify --no-style 70-kids-graphics.rules
+result $? "udev rules"
+
 DISPLAY=:9
 KIDS_SCREEN_FILE=$(mktemp)
 export DISPLAY KIDS_SCREEN_FILE

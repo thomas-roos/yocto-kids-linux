@@ -1,0 +1,7 @@
+# Laptops with two graphics chips: the screen is connected to the one that the BIOS uses,
+# mostly Intel. The games do not need the NVIDIA chip next to it, and its driver nouveau
+# is suspected of a black screen (ASUS X53SV). No driver is called "none", so the chip
+# stays without one. A PC with only an NVIDIA chip still gets nouveau.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x0300*", ATTR{boot_vga}=="0", ATTR{driver_override}="none"
+# 3D controller: never has a screen
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x0302*", ATTR{driver_override}="none"

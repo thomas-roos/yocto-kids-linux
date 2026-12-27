@@ -136,6 +136,20 @@ meta-unkernel.
 - The ptest image has coreutils, the real one only busybox: `head -c` was missing there.
   Test with `kids-image-dev`, too.
 
+## Laptop with two graphics chips (ASUS X53SV, Intel and NVIDIA)
+
+- Black screen with the backlight on. A video of the start shows that syslinux and the
+  kernel run. The screen turns black about when the graphics drivers start, right after
+  `nouveau: failed to create ce channel, -22`. Others see this message without a black
+  screen.
+- The laptop works since 2026-12-27 with a test image that had the rule below and also
+  `nouveau.modeset=0`. The rule alone is not tested on this laptop yet.
+- `70-kids-graphics.rules` keeps the driver away from an NVIDIA chip that is only the second
+  one. The chip then stays switched on and uses power.
+- udev does not allow rules to change `MODALIAS`. `ATTR{driver_override}` works.
+- To test this in QEMU, the driver must be a module: `bochs` is built in and is there before
+  udev. `-device ati-vga,model=rv100` as the second card uses the module `radeon`.
+
 ## Sent to other projects
 
 | Change | Where | State |

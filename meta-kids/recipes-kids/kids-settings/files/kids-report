@@ -48,6 +48,15 @@ for card in /proc/asound/card[0-9]*; do
     cat "$card"/codec* 2> /dev/null
 done
 
+section "Screen"
+for d in /sys/class/drm/card*-*; do
+    [ -e "$d" ] && echo "${d##*/} $(cat "$d/status" "$d/enabled" "$d/dpms" | tr '\n' ' ')"
+done
+for d in /sys/class/backlight/*; do
+    [ -e "$d" ] && echo "${d##*/} $(cat "$d/brightness" "$d/max_brightness" | tr '\n' ' ')"
+done
+cat /home/xuser/.local/share/xorg/Xorg.0.log
+
 section "Services"
 systemctl --failed --no-pager
 ls -l /boot
