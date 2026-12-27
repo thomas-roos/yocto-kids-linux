@@ -22,7 +22,7 @@ In games without an exit for the mouse, the red house leads back to the menu.
 
 | | |
 |---|---|
-| Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, shadows, rhymes, syllables, tracing. Spoken in German or English |
+| Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, rhymes, joining dots, painting by numbers, in five levels. Spoken in German or English |
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
 | Browser | Epiphany: YouTube and the internet, **without a filter**. Stay with your children. |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |
