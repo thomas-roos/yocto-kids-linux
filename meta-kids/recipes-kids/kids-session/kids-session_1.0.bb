@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384
 SRC_URI = "\
     file://20-keyboard.conf.in \
     file://50_kids.gschema.override \
+    file://70-kids-graphics.rules \
     file://gtk-settings.ini \
     file://kids-poweroff.path \
     file://kids-poweroff.service \
@@ -46,11 +47,17 @@ do_install() {
     install -Dm 0644 ${S}/gtk-settings.ini ${D}${sysconfdir}/gtk-4.0/settings.ini
     install -Dm 0644 ${S}/50_kids.gschema.override ${D}${datadir}/glib-2.0/schemas/50_kids.gschema.override
     install -Dm 0644 ${S}/kids-tmpfiles.conf ${D}${nonarch_libdir}/tmpfiles.d/kids.conf
+    install -Dm 0644 ${S}/70-kids-graphics.rules ${D}${nonarch_base_libdir}/udev/rules.d/70-kids-graphics.rules
     install -d ${D}${systemd_system_unitdir}
     install -m 0644 ${S}/kids-poweroff.path ${S}/kids-poweroff.service ${D}${systemd_system_unitdir}/
 }
 
-FILES:${PN} += "${nonarch_libdir}/systemd/system.conf.d ${nonarch_libdir}/tmpfiles.d ${systemd_system_unitdir}"
+FILES:${PN} += "\
+    ${nonarch_base_libdir}/udev/rules.d \
+    ${nonarch_libdir}/systemd/system.conf.d \
+    ${nonarch_libdir}/tmpfiles.d \
+    ${systemd_system_unitdir} \
+"
 
 RDEPENDS:${PN} = "alsa-utils-amixer kids-launcher openbox-core openbox-theme-clearlooks xrandr xuser-account"
 RDEPENDS:${PN}-ptest += "libxml2-utils systemd-analyze xserver-xorg-xvfb"
