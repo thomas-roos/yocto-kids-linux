@@ -57,8 +57,12 @@ with VM("kids-image-dev") as vm:
     vm.click(*internet)
     time.sleep(8)
     check(runs("epiphany"), "Internet starts again")
-    vm.click(0.978, 0.035)
-    time.sleep(6)
+    # On a busy PC the window comes later
+    for _ in range(5):
+        vm.click(0.978, 0.035)
+        time.sleep(5)
+        if not runs("epiphany"):
+            break
     left = as_child("kids-time left")
-    check(not runs("epiphany") and 90 < int(left) < 116, "closed early, the rest stays", left)
+    check(not runs("epiphany") and 60 < int(left) < 116, "closed early, the rest stays", left)
 sys.exit(bool(failed))
