@@ -1,0 +1,14 @@
+#!/bin/sh
+# Plays every mission without a screen: right answers, wrong answers, and the bones.
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+export HOME="$dir"
+
+if preschool -t "$dir"; then echo "PASS: all missions"; else echo "FAIL: all missions"; fi
+
+# The menu and nine missions
+if [ "$(find "$dir" -name '*.bmp' -size +100k | wc -l)" -ge 10 ]; then
+    echo "PASS: pictures of the menu and the missions"
+else
+    echo "FAIL: pictures of the menu and the missions"
+fi

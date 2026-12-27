@@ -6,6 +6,7 @@ PTESTS_KIDS = "\
     libsdl2-gfx \
     libsdl2-pango \
     pingus \
+    preschool \
     supertux2 \
     tuxpaint \
 "

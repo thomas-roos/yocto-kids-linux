@@ -12,7 +12,7 @@ const root = async (command, ms = 1500) => {
   return p.text();
 };
 // Middle of each tile, in parts of the screen
-const games = { tuxpaint: [0.30, 0.22], samegame: [0.50, 0.22], fifteen: [0.695, 0.22], pingus: [0.40, 0.62], supertux2: [0.60, 0.62] };
+const games = { tuxpaint: [0.30, 0.22], preschool: [0.50, 0.22], samegame: [0.695, 0.22], fifteen: [0.30, 0.62], pingus: [0.50, 0.62], supertux2: [0.695, 0.62] };
 let failed = 0;
 const check = (ok, name) => { console.log(`${ok ? "PASS" : "FAIL"}: ${name}`); failed += !ok; };
 try {

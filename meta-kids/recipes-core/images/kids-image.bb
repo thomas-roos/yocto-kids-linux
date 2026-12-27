@@ -8,7 +8,7 @@ inherit core-image features_check
 
 REQUIRED_DISTRO_FEATURES = "x11"
 
-KIDS_GAMES = "pingus puzzles supertux2 tuxpaint"
+KIDS_GAMES = "pingus preschool puzzles supertux2 tuxpaint"
 
 # YouTube sends VP9 and Opus, which are free of patent fees: no H.264 and AAC
 # libepoxy opens libGLESv2 itself, so no package depends on it
