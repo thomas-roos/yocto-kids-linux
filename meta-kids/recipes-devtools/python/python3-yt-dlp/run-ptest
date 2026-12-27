@@ -1,0 +1,11 @@
+#!/bin/sh
+# Only the tests that need no internet
+# Left out: three tests that upstream has not written yet, and one for Windows
+pytest --automake -p no:cacheprovider \
+    --deselect test/test_jsinterp.py::TestJSInterpreter::test_comments \
+    --deselect test/test_jsinterp.py::TestJSInterpreter::test_packed \
+    --deselect test/test_jsinterp.py::TestJSInterpreter::test_replace \
+    --deselect test/test_utils.py::TestUtil::test_windows_escaping \
+    test/test_InfoExtractor.py test/test_YoutubeDL.py test/test_aes.py test/test_cache.py \
+    test/test_config.py test/test_jsinterp.py test/test_postprocessors.py \
+    test/test_traversal.py test/test_utils.py
