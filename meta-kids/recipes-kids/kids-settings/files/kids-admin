@@ -63,7 +63,14 @@ wifi_status() {
     grep -qs 1 /sys/class/rfkill/*/hard && error "Wi-Fi is switched off with a switch or a key of the PC."
     for card in $all; do
         systemctl -q is-active "kids-wifi@$card" && running=1
-        journalctl -q -b -u "kids-wifi@$card" -n 20 --no-pager -o cat | grep -q 'reason=WRONG_KEY' && wrong=1
+        # Only since the last start: the password can be a new one
+        id=$(systemctl show -P InvocationID "kids-wifi@$card")
+        [ -n "$id" ] && journalctl -q -b "_SYSTEMD_INVOCATION_ID=$id" -n 20 --no-pager -o cat |
+            grep -q 'reason=WRONG_KEY' && wrong=1
+        # Finding a network took up to 18 seconds in the tests
+        start=$(systemctl show -P ActiveEnterTimestampMonotonic "kids-wifi@$card")
+        read -r now _ < /proc/uptime
+        [ $((${now%.*} - ${start:-0} / 1000000)) -lt 30 ] && searching=1
     done
     [ -n "$running" ] || error "The Wi-Fi file on the stick has a mistake. Choose a network here to write a new one."
     [ -n "$(known)" ] || error "No network is set up yet. Choose one from the list."
@@ -73,6 +80,7 @@ wifi_status() {
         name=$(echo "$name" | tr '\001' ' ')
         echo "$seen" | grep -qxF -- "$name" && error "Connecting to $name..."
     done
+    [ -z "$searching" ] || error "Searching for the network. This can take half a minute..."
     error "Not in reach: $(known | head -n 1). Is the name right? Many old laptops only see networks with 2.4 GHz."
 }
 

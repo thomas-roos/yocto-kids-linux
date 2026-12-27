@@ -81,11 +81,20 @@ if command -v kids-admin > /dev/null; then
     echo wifi-status | kids-admin | grep -q "password is wrong"
     result $? "the settings know that the password is wrong"
     printf 'wifi-set\nKinder WLAN\npsk\ngeheim # 123\n' | kids-admin > "$dir/log"
+    echo wifi-status | kids-admin > "$dir/log"
+    ! grep "Not in reach\|password is wrong" "$dir/log"
+    result $? "the settings do not report an error while they search"
     connected
     result $? "connected with the settings"
     sleep 5
     echo wifi-status | kids-admin | grep -q "Connected to Kinder WLAN"
     result $? "the settings show the connection"
+    printf 'wifi-set\nOma\npsk\n12345678\n' | kids-admin > "$dir/log"
+    sed -i 's/Kinder WLAN/Opa/' /boot/wpa_supplicant.conf
+    systemctl restart "kids-wifi@$laptop"
+    sleep 32
+    echo wifi-status | kids-admin | grep -q "Not in reach"
+    result $? "the settings know that the network is not in reach"
 fi
 
 test "$(stat -c %a "/run/kids-wifi-$laptop")" = 700
