@@ -1,12 +1,19 @@
 #!/bin/bash
 # Write an image to a USB stick and check it. EVERYTHING on the stick is lost, but --keep
 # saves the settings of Kids Linux first and puts them back: Wi-Fi, keyboard, pictures,
-# saved games and the browser.
-#   sudo scripts/write-usb.sh [--keep] IMAGE.wic /dev/disk/by-id/usb-...
+# saved games and the browser. --no-check skips reading the stick back: faster, but a bad
+# stick is not noticed.
+#   sudo scripts/write-usb.sh [--keep] [--no-check] IMAGE.wic /dev/disk/by-id/usb-...
 set -euo pipefail
-keep=
-if [ "${1:-}" = --keep ]; then keep=1; shift; fi
-[ $# = 2 ] || { sed -n '2,5s/^# *//p' "$0"; exit 2; }
+keep='' check=1
+while :; do
+    case ${1:-} in
+        --keep) keep=1; shift ;;
+        --no-check) check=; shift ;;
+        *) break ;;
+    esac
+done
+[ $# = 2 ] || { sed -n '2,6s/^# *//p' "$0"; exit 2; }
 image=$1 disk=$(readlink -f "$2")
 
 [ -s "$image" ] || { echo "No image: $image"; exit 1; }
@@ -56,8 +63,10 @@ fi
 
 dd if="$image" of="$disk" bs=4M oflag=direct conv=fsync status=progress
 blockdev --flushbufs "$disk"
-echo "Checking..."
-cmp -n "$(stat -Lc %s "$image")" "$image" "$disk"
+if [ "$check" ]; then
+    echo "Checking..."
+    cmp -n "$(stat -Lc %s "$image")" "$image" "$disk"
+fi
 
 if [ "$keep" ]; then
     blockdev --rereadpt "$disk"
@@ -70,4 +79,5 @@ if [ "$keep" ]; then
     umount "$mnt"
     echo "The settings are back."
 fi
-echo "OK, the stick is ready. You can pull it out."
+if [ "$check" ]; then echo "OK, the stick is ready. You can pull it out."; else
+    echo "The stick is written, but not checked. You can pull it out."; fi
