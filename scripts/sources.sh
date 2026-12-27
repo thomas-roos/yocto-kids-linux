@@ -16,7 +16,7 @@ licenses=$(find "$deploy/licenses" -maxdepth 2 -name "$image-$machine.rootfs-*" 
 [ -n "$licenses" ] || { echo "$image is not built"; exit 1; }
 mapfile -t recipes < <(sed -n 's/^RECIPE NAME: //p' "$licenses"/{license,image_license}.manifest | sort -u)
 if [[ " ${recipes[*]} " == *" kids-video-files "* ]]; then
-    echo "The image has the films of KIDS_VIDEOS. They are private: take the line out of local.conf and build again"
+    echo "The image has the videos of KIDS_VIDEOS. They are private: take the line out of local.conf and build again"
     exit 1
 fi
 # On the boot partition, but in no manifest

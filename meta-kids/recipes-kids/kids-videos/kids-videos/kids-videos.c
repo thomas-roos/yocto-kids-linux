@@ -102,22 +102,29 @@ static bool inside(SDL_Rect r)
 
 /* ---- playing ---- */
 
-/* Without Xv the picture is scaled in software */
-static GstElement *make_sink(void)
+/*
+ * With Xv the graphics chip scales. Without it the CPU has to: in the small YUV picture and
+ * before the colours, this takes half the time that playbin needs for it.
+ */
+static GstElement *make_output(GstElement **sink)
 {
 	static const char *const sinks[] = {"xvimagesink", "ximagesink"};
 
 	for (size_t i = 0; i < G_N_ELEMENTS(sinks); i++) {
-		GstElement *s = gst_element_factory_make(sinks[i], NULL);
+		char *text = g_strdup_printf("videoscale ! videoconvert ! %s name=sink", sinks[i]);
+		GstElement *bin = gst_parse_bin_from_description(text, TRUE, NULL);
 
-		if (!s)
+		g_free(text);
+		if (!bin)
 			continue;
-		if (gst_element_set_state(s, GST_STATE_READY) != GST_STATE_CHANGE_FAILURE) {
-			gst_element_set_state(s, GST_STATE_NULL);
-			return s;
+		*sink = gst_bin_get_by_name(GST_BIN(bin), "sink");
+		if (gst_element_set_state(*sink, GST_STATE_READY) != GST_STATE_CHANGE_FAILURE) {
+			gst_element_set_state(*sink, GST_STATE_NULL);
+			return bin;
 		}
-		gst_element_set_state(s, GST_STATE_NULL);
-		gst_object_unref(s);
+		gst_element_set_state(*sink, GST_STATE_NULL);
+		gst_object_unref(*sink);
+		gst_object_unref(bin);
 	}
 	return NULL;
 }
@@ -137,13 +144,13 @@ static void stop(void)
 static void play(int i)
 {
 	SDL_SysWMinfo info;
-	GstElement *sink = make_sink();
+	GstElement *sink, *output = make_output(&sink);
 	char path[1024];
 	char *uri;
 
 	SDL_VERSION(&info.version);
 	player = gst_element_factory_make("playbin", NULL);
-	if (!sink || !player || !SDL_GetWindowWMInfo(window, &info)) {
+	if (!output || !player || !SDL_GetWindowWMInfo(window, &info)) {
 		fprintf(stderr, "Cannot play: GStreamer or X11 is missing\n");
 		exit(1);
 	}
@@ -153,10 +160,12 @@ static void play(int i)
 	XSync(display, False);
 	snprintf(path, sizeof(path), "%s/%s.webm", folder, names[i]);
 	uri = gst_filename_to_uri(path, NULL);
-	g_object_set(player, "uri", uri, "video-sink", sink, NULL);
+	/* Video, sound, volume, and no conversion before our output */
+	g_object_set(player, "uri", uri, "video-sink", output, "flags", 0x1 | 0x2 | 0x10 | 0x40, NULL);
 	g_free(uri);
 	gst_video_overlay_set_window_handle(GST_VIDEO_OVERLAY(sink), video);
 	gst_video_overlay_handle_events(GST_VIDEO_OVERLAY(sink), FALSE);
+	gst_object_unref(sink);
 	gst_element_set_state(player, GST_STATE_PLAYING);
 	playing = true;
 	paused = false;

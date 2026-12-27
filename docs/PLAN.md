@@ -152,7 +152,7 @@ meta-unkernel.
 - To test this in QEMU, the driver must be a module: `bochs` is built in and is there before
   udev. `-device ati-vga,model=rv100` as the second card uses the module `radeon`.
 
-## Films without internet
+## Videos without internet
 
 - YouTube answers some downloads with "HTTP Error 403" and accepts the same one a moment
   later. The recipe tries three times.
@@ -160,7 +160,11 @@ meta-unkernel.
   (2026-12-27). If that ends, it needs one in the build, such as QuickJS.
 - The video has its own X window. After a jump of the pointer from there to the buttons,
   SDL reports a click at the old place, so the player asks X. A ptest that calls the click
-  function does not find this: `tests/films.py` uses the mouse.
+  function does not find this: `tests/videos.py` uses the mouse.
+- Many videos, such as those made for children, only come with H.264 and AAC. The build PC
+  converts them to VP9 and Opus; one minute of video takes about two seconds.
+- Without Xv the CPU scales the picture, and that costs more than decoding. For one minute of
+  480p on a new PC: VP9 1.0 s, VP8 0.7 s, scaling by playbin 3.3 s, our order 1.6 s.
 - mpv was no option: it needs ffmpeg in the image. GStreamer plays VP9 and Opus already.
 
 ## Sent to other projects

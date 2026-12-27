@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Play a film like a child does: start, pause, go on, back to the menu.
+"""Play a video like a child does: start, pause, go on, back to the menu.
 
 Needs kids-image-dev with at least one video in KIDS_VIDEOS."""
 import pathlib
@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from vm import VM  # noqa: E402
 
-OUT = ROOT / "test-results/films"
+OUT = ROOT / "test-results/videos"
 OUT.mkdir(parents=True, exist_ok=True)
 failed = []
 
@@ -36,16 +36,16 @@ with VM("kids-image-dev") as vm:
 
     vm.login(50)
     time.sleep(5)
-    vm.click(0.4, 0.62)
+    vm.click(0.6, 0.66)
     time.sleep(4)
-    check(runs(), "Films starts with a click")
+    check(runs(), "Videos starts with a click")
     vm.click(0.17, 0.15)
     time.sleep(3)
-    check(moves("play"), "the first film plays")
+    check(moves("play"), "the first video plays")
     vm.click(0.5, 0.93)
     check(not moves("pause"), "pause")
     vm.click(0.5, 0.93)
-    check(moves("go-on"), "the film goes on")
+    check(moves("go-on"), "the video goes on")
     vm.click(0.06, 0.93)
     check(not moves("pictures") and runs(), "the house leads back to the pictures")
     vm.click(0.06, 0.93)

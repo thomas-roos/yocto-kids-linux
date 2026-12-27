@@ -7,7 +7,7 @@ large pictures and needs only the mouse. Built with the Yocto Project.
 install, all of it runs in the page) or
 **[download it for a USB stick](https://github.com/thomas-roos/yocto-kids-linux/releases/latest)**.
 
-![The start menu: eight large pictures and a power button](docs/menu.png)
+![The start menu: large pictures and a power button](docs/menu.png)
 
 | | |
 |---|---|
@@ -24,7 +24,7 @@ In games without an exit for the mouse, the red house leads back to the menu.
 |---|---|
 | Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, rhymes, joining dots, painting by numbers, in five levels. Spoken in German or English |
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
-| Browser | Epiphany: YouTube and the internet, **without a filter**. Stay with your children. |
+| Browser | Epiphany: starts with YouTube, **without a filter**. Stay with your children. |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |
 
 The stick does not change the disk of the laptop.
@@ -114,20 +114,20 @@ of the stick, in the same way as the Wi-Fi:
 Some layouts: `de` German, `at` Austrian, `ch` Swiss, `us` American, `gb` British, `fr`
 French. With a layout that does not exist, the keyboard stays German.
 
-## Films without internet
+## Videos without internet
 
-An image that you build yourself can have films on it. In the menu, "Films" shows a picture
-for each of them. Put their links into `bitbake-builds/qemu/build/conf/local.conf`:
+An image that you build yourself can have videos on it. In the menu, "Videos" shows a
+picture for each of them, and without videos it is not there. Put their links into `bitbake-builds/qemu/build/conf/local.conf`:
 
     KIDS_VIDEOS = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
 
 or the full path of a text file with one link per line. Lines with `#` are comments:
 
-    KIDS_VIDEOS = "/home/me/films.txt"
+    KIDS_VIDEOS = "/home/me/videos.txt"
 
 The build downloads them with [yt-dlp](https://github.com/yt-dlp/yt-dlp), which knows many
 sites, in a size that old laptops can play: about 5 MB for each minute. They stay in
-`bitbake-builds/downloads/kids-videos`. Only take films that you may copy, and do not pass
+`bitbake-builds/downloads/kids-videos`. Only take videos that you may copy, and do not pass
 on an image with them. `scripts/sources.sh` and `scripts/web.sh` refuse to work with such an
 image. When a download fails, the recipe `python3-yt-dlp` is often too old.
 
@@ -141,7 +141,7 @@ image. When a download fails, the recipe `python3-yt-dlp` is often too old.
     scripts/vm.py                         # try the image in QEMU
     tests/usb-stick.py                    # test it, needs kids-image-dev
     tests/settings.py                     # test the settings, needs kids-image-dev
-    tests/films.py                        # play a film, needs kids-image-dev with KIDS_VIDEOS
+    tests/videos.py                       # play a video, needs kids-image-dev with KIDS_VIDEOS
     tests/ptest.py                        # tests of the recipes, needs kids-image-ptest
 
 `scripts/setup.sh unkernel` and `scripts/build.sh unkernel kids-image-dev` build the same
