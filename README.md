@@ -7,7 +7,7 @@ large pictures and needs only the mouse. Built with the Yocto Project.
 install, all of it runs in the page) or
 **[download it for a USB stick](https://github.com/thomas-roos/yocto-kids-linux/releases/latest)**.
 
-![The start menu: seven large pictures and a power button](docs/menu.png)
+![The start menu: eight large pictures and a power button](docs/menu.png)
 
 | | |
 |---|---|
@@ -22,6 +22,7 @@ In games without an exit for the mouse, the red house leads back to the menu.
 
 | | |
 |---|---|
+| Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, shadows, rhymes, syllables, tracing. Spoken in German or English |
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
 | Browser | Epiphany: YouTube and the internet, **without a filter**. Stay with your children. |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |

@@ -61,6 +61,8 @@ Decisions and open work. The README says what works today.
 ## Games for children who cannot read yet
 
 - Every menu entry has to be clear from its picture alone.
+- Preschool, our own learning program, is a project of its own. It starts in German, the
+  flag in its menu changes to English.
 - Try GCompris (memory, colours, mouse practice, counting). It needs Qt 6, so test
   first how fast it is without a 3D driver and on an old CPU.
 - Tux Paint: large buttons, no text tool, no printing, no question when leaving.

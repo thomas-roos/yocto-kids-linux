@@ -50,16 +50,16 @@ with VM("kids-image-dev", tcg=TCG) as vm:
     size = vm.run("DISPLAY=:0 su xuser -c 'xdpyinfo' 2>/dev/null | grep dimensions; cat /proc/asound/cards")[1]
     print(size)
 
-    # Seven tiles: four above, three below. Process name and time to start
-    tiles = {"tuxpaint": 8, "samegame": 4, "fifteen": 4, "pingus": 6, "supertux2": 12, "epiphany": 20}
-    spots = [(x, y) for y in (0.27, 0.66) for x in ((0.2, 0.4, 0.6, 0.8) if y < 0.5 else (0.3, 0.5, 0.7))]
-    todo = list(zip([*list(tiles)[:5], "epiphany", "epiphany"], spots))
+    # Eight tiles: four above, four below. Process name and time to start
+    tiles = {"tuxpaint": 8, "preschool": 5, "samegame": 4, "fifteen": 4, "pingus": 6, "supertux2": 12, "epiphany": 20}
+    spots = [(x, y) for y in (0.27, 0.66) for x in (0.2, 0.4, 0.6, 0.8)]
+    todo = list(zip([*list(tiles)[:6], "epiphany", "epiphany"], spots))
     todo = todo[:4] if "first" in sys.argv else todo[4:] if "second" in sys.argv else todo
     for name, spot in todo:
         label = name if spot != spots[-1] else "internet"
         vm.click(*spot)
         time.sleep(tiles[name] * SLOW)
-        if name in ("tuxpaint", "pingus", "supertux2"):
+        if name in ("tuxpaint", "preschool", "pingus", "supertux2"):
             for _ in range(20):
                 if loud := vm.loudness():
                     break
@@ -68,17 +68,17 @@ with VM("kids-image-dev", tcg=TCG) as vm:
         vm.picture(OUT / f"{label}.png")
         code, out = vm.run(f"pgrep -l {name}")
         check(code == 0, f"{label} starts with a click", out)
-        vm.run(f"killall -9 {name}; sleep 2", 30 * SLOW)
+        vm.run(f"killall -9 {name} {name}.bin; sleep 2", 30 * SLOW)
     if "first" not in sys.argv:
         # Close the browser like a person does. The menu must work again after that.
         def menu_works(how):
             time.sleep(6 * SLOW)
-            vm.click(*spots[1])
+            vm.click(*spots[2])
             time.sleep(tiles["samegame"] * SLOW)
             check(vm.run("pidof samegame")[0] == 0, f"the menu works after {how}")
             vm.run("killall samegame; sleep 2", 30 * SLOW)
 
-        for spot, how in ((spots[5], "closing Videos"), (spots[6], "closing Internet"), (spots[5], "Videos again")):
+        for spot, how in ((spots[6], "closing Videos"), (spots[7], "closing Internet"), (spots[6], "Videos again")):
             vm.click(*spot)
             time.sleep(12 * SLOW)
             vm.picture(OUT / f"{how.replace(' ', '-')}.png")
@@ -86,7 +86,7 @@ with VM("kids-image-dev", tcg=TCG) as vm:
             menu_works(how)
         # Without our settings the browser has a button to minimize it
         vm.run("mv /etc/gtk-4.0/settings.ini /tmp")
-        vm.click(*spots[6])
+        vm.click(*spots[7])
         time.sleep(12 * SLOW)
         vm.click(0.92, 0.035)
         menu_works("minimizing the browser")

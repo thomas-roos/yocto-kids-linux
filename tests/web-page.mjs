@@ -8,7 +8,7 @@ import { open, sleep } from "./web.mjs";
 
 const [game = "tuxpaint", url = "http://127.0.0.1:8081/", out = "test-results/web"] = process.argv.slice(2);
 // Middle of each tile, in parts of the screen
-const games = { tuxpaint: [0.30, 0.22], samegame: [0.50, 0.22], fifteen: [0.695, 0.22], pingus: [0.40, 0.62], supertux2: [0.60, 0.62] };
+const games = { tuxpaint: [0.30, 0.22], preschool: [0.50, 0.22], samegame: [0.695, 0.22], fifteen: [0.30, 0.62], pingus: [0.50, 0.62], supertux2: [0.695, 0.62] };
 mkdirSync(out, { recursive: true });
 const p = await open(url, { width: 1280, height: 760, port: 9334 + Object.keys(games).indexOf(game) });
 let failed = 0;
@@ -41,7 +41,7 @@ try {
   await p.picture(`${out}/${game}.png`);
   check(/\d/.test(await run(`pidof ${game} ${game}.bin`)), `${game} starts with a click`);
   // Same Game has no music, Fifteen has no sound at all
-  if (["tuxpaint", "pingus", "supertux2"].includes(game)) {
+  if (["tuxpaint", "preschool", "pingus", "supertux2"].includes(game)) {
     for (let i = 0; i < 30 && !await p.js("machine.sound.playing"); i++) await sleep(500);
     check(await p.js("machine.sound.playing"), `sound of ${game} ${JSON.stringify(await p.js("machine.sound.stats()"))}`);
   }
