@@ -25,6 +25,8 @@ In games without an exit for the mouse, the red house leads back to the menu.
 | Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, rhymes, joining dots, painting by numbers, in five levels. Spoken in German or English |
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
 | Browser | Epiphany: starts with YouTube, **without a filter**. Stay with your children. |
+| Videos | Without internet, [on an image that you build yourself](#videos-without-internet) |
+| Time limit | [30 minutes a day](#time-limit) for videos and internet, learning gives more |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |
 
 The stick does not change the disk of the laptop.
@@ -128,7 +130,8 @@ a new day has begun: there, use the settings or the bones.
 ## Videos without internet
 
 An image that you build yourself can have videos on it. In the menu, "Videos" shows a
-picture for each of them, and without videos it is not there. Put their links into `bitbake-builds/qemu/build/conf/local.conf`:
+picture for each of them, and without videos it is not there. Put their
+links into `bitbake-builds/qemu/build/conf/local.conf`:
 
     KIDS_VIDEOS = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
 
@@ -137,7 +140,8 @@ or the full path of a text file with one link per line. Lines with `#` are comme
     KIDS_VIDEOS = "/home/me/videos.txt"
 
 The build downloads them with [yt-dlp](https://github.com/yt-dlp/yt-dlp), which knows many
-sites, in a size that old laptops can play: about 5 MB for each minute. They stay in
+sites, in a size that old laptops can play: about 5 MB for each minute. Videos with
+H.264 are converted to VP9, which is free of patent fees. They stay in
 `bitbake-builds/downloads/kids-videos`. Only take videos that you may copy, and do not pass
 on an image with them. `scripts/sources.sh` and `scripts/web.sh` refuse to work with such an
 image. When a download fails, the recipe `python3-yt-dlp` is often too old.
