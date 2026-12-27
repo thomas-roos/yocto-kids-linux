@@ -2,11 +2,13 @@
 PTESTS_KIDS = "\
     kids-launcher \
     kids-session \
+    kids-videos \
     libimagequant \
     libsdl2-gfx \
     libsdl2-pango \
     pingus \
     preschool \
+    python3-yt-dlp \
     supertux2 \
     tuxpaint \
 "

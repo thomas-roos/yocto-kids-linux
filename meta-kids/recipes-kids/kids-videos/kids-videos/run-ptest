@@ -1,0 +1,17 @@
+#!/bin/sh
+# Makes a small video and plays it on a virtual screen
+dir=$(mktemp -d)
+export HOME="$dir" DISPLAY=:8 SDL_AUDIODRIVER=dummy
+
+Xvfb :8 -noreset -screen 0 1024x768x24 > /dev/null 2>&1 &
+xvfb=$!
+trap 'kill $xvfb; rm -rf "$dir"' EXIT
+i=0
+while [ ! -e /tmp/.X11-unix/X8 ] && [ $i -lt 10 ]; do sleep 1; i=$((i + 1)); done
+
+gst-launch-1.0 -q videotestsrc num-buffers=200 ! video/x-raw,width=320,height=180,framerate=10/1 ! \
+    vp8enc deadline=1 keyframe-max-dist=10 ! webmmux ! filesink location="$dir/01-test.webm"
+gst-launch-1.0 -q videotestsrc num-buffers=1 ! video/x-raw,width=320,height=180 ! \
+    videoconvert ! pngenc ! filesink location="$dir/01-test.png"
+
+timeout -k 5 120 kids-videos -t "$dir" || echo "FAIL: the test ended with an error"

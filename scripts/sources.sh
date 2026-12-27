@@ -15,6 +15,10 @@ machine=$target
 licenses=$(find "$deploy/licenses" -maxdepth 2 -name "$image-$machine.rootfs-*" | sort | tail -n 1)
 [ -n "$licenses" ] || { echo "$image is not built"; exit 1; }
 mapfile -t recipes < <(sed -n 's/^RECIPE NAME: //p' "$licenses"/{license,image_license}.manifest | sort -u)
+if [[ " ${recipes[*]} " == *" kids-video-files "* ]]; then
+    echo "The image has the films of KIDS_VIDEOS. They are private: take the line out of local.conf and build again"
+    exit 1
+fi
 # On the boot partition, but in no manifest
 [ "$target" = qemu ] && recipes+=(syslinux)
 # The archiver has the source of gcc and libgcc in a recipe of its own

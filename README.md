@@ -114,6 +114,23 @@ of the stick, in the same way as the Wi-Fi:
 Some layouts: `de` German, `at` Austrian, `ch` Swiss, `us` American, `gb` British, `fr`
 French. With a layout that does not exist, the keyboard stays German.
 
+## Films without internet
+
+An image that you build yourself can have films on it. In the menu, "Films" shows a picture
+for each of them. Put their links into `bitbake-builds/qemu/build/conf/local.conf`:
+
+    KIDS_VIDEOS = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+
+or the full path of a text file with one link per line. Lines with `#` are comments:
+
+    KIDS_VIDEOS = "/home/me/films.txt"
+
+The build downloads them with [yt-dlp](https://github.com/yt-dlp/yt-dlp), which knows many
+sites, in a size that old laptops can play: about 5 MB for each minute. They stay in
+`bitbake-builds/downloads/kids-videos`. Only take films that you may copy, and do not pass
+on an image with them. `scripts/sources.sh` and `scripts/web.sh` refuse to work with such an
+image. When a download fails, the recipe `python3-yt-dlp` is often too old.
+
 ## Build
 
     git clone --recurse-submodules https://github.com/thomas-roos/yocto-kids-linux
@@ -124,6 +141,7 @@ French. With a layout that does not exist, the keyboard stays German.
     scripts/vm.py                         # try the image in QEMU
     tests/usb-stick.py                    # test it, needs kids-image-dev
     tests/settings.py                     # test the settings, needs kids-image-dev
+    tests/films.py                        # play a film, needs kids-image-dev with KIDS_VIDEOS
     tests/ptest.py                        # tests of the recipes, needs kids-image-ptest
 
 `scripts/setup.sh unkernel` and `scripts/build.sh unkernel kids-image-dev` build the same

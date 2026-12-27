@@ -30,6 +30,7 @@ IMAGE_INSTALL = "\
     ${XSERVER} \
     ${KIDS_GAMES} \
     ${@d.getVar('KIDS_BROWSER_PACKAGES') if d.getBool('KIDS_BROWSER') else ''} \
+    ${@'kids-video-files kids-videos' if d.getVar('KIDS_VIDEOS') else ''} \
 "
 
 # Firmware for the drivers of real PCs. Left out, as it is large and only for

@@ -7,6 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tag=$1 deploy=bitbake-builds/unkernel/build/tmp/deploy/images/unkernel
 image=$deploy/kids-image-unkernel.rootfs.erofs site=release/web
+if grep -q "^kids-video-files " "${image%.erofs}.manifest"; then
+    echo "The image has the films of KIDS_VIDEOS. They are private: take the line out of local.conf and build again"
+    exit 1
+fi
 
 rm -rf "$site"
 mkdir -p "$site"

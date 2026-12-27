@@ -152,6 +152,17 @@ meta-unkernel.
 - To test this in QEMU, the driver must be a module: `bochs` is built in and is there before
   udev. `-device ati-vga,model=rv100` as the second card uses the module `radeon`.
 
+## Films without internet
+
+- YouTube answers some downloads with "HTTP Error 403" and accepts the same one a moment
+  later. The recipe tries three times.
+- yt-dlp warns that no JavaScript runtime is there. The formats we need come without one
+  (2026-12-27). If that ends, it needs one in the build, such as QuickJS.
+- The video has its own X window. After a jump of the pointer from there to the buttons,
+  SDL reports a click at the old place, so the player asks X. A ptest that calls the click
+  function does not find this: `tests/films.py` uses the mouse.
+- mpv was no option: it needs ffmpeg in the image. GStreamer plays VP9 and Opus already.
+
 ## Sent to other projects
 
 | Change | Where | State |
@@ -161,6 +172,8 @@ meta-unkernel.
 | Freeciv: Qt client only with meta-qt6. Then we can drop meta-qt6, meta-gnome stays | [meta-games 70](https://github.com/cazfi/meta-games/pull/70) | open |
 | libarchive: patch copy only for mingw32 | meta-qt6, Qt Gerrit | not sent yet, needs a Gerrit account |
 | `libimagequant` 4.4.1 (Rust, from meta-games until then) | openembedded-devel mailing list | not sent yet |
+| `python3-yt-dlp` 2026.12.12 | openembedded-devel mailing list | not sent yet |
+| ffmpeg: `BBCLASSEXTEND = "native"` | openembedded-core mailing list | not sent yet |
 | Crate versions with `+`, replaces `kids-sources.bbclass` | bitbake-devel mailing list | not sent yet |
 
 - BitBake: patches written with AI need the line `AI-Generated:`, and only the person who
