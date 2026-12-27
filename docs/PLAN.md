@@ -152,6 +152,14 @@ meta-unkernel.
 - To test this in QEMU, the driver must be a module: `bochs` is built in and is there before
   udev. `-device ati-vga,model=rv100` as the second card uses the module `radeon`.
 
+## Time limit
+
+- Only the start menu knows how long a program runs. `kids-time` keeps the balance in
+  `~/.config/kids-time`: day, seconds left, bones that are counted already.
+- Preschool needs no change: its file `points` has the number of all bones so far.
+- Any other date is a new day, also an earlier one: clocks of old laptops can be wrong.
+- The limit is no protection against older children: the USB stick can be read on any PC.
+
 ## Videos without internet
 
 - YouTube answers some downloads with "HTTP Error 403" and accepts the same one a moment

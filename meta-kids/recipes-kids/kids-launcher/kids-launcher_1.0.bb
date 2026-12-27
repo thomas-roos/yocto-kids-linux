@@ -12,6 +12,7 @@ SRC_URI = "\
     file://icons \
     file://kids-launcher.c \
     file://kids-launcher.conf \
+    file://kids-time \
     file://run-ptest \
 "
 
@@ -26,11 +27,12 @@ FONT = "${datadir}/fonts/ttf/LiberationSans-Bold.ttf"
 do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -o ${B}/kids-launcher ${S}/kids-launcher.c \
         -DDATADIR='"${datadir}/kids-launcher"' -DCONFIG='"${sysconfdir}/kids-launcher.conf"' \
-        -DFONT='"${FONT}"' $(pkg-config --cflags --libs sdl2 SDL2_image SDL2_ttf x11)
+        -DFONT='"${FONT}"' $(pkg-config --cflags --libs sdl2 SDL2_image SDL2_ttf x11) -lm
 }
 
 do_install() {
     install -Dm 0755 ${B}/kids-launcher ${D}${bindir}/kids-launcher
+    install -m 0755 ${S}/kids-time ${D}${bindir}/
     install -Dm 0644 ${S}/kids-launcher.conf ${D}${sysconfdir}/kids-launcher.conf
     install -d ${D}${datadir}/kids-launcher
     install -m 0644 ${S}/icons/*.svg ${D}${datadir}/kids-launcher/

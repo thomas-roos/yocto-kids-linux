@@ -5,8 +5,13 @@
  * It only draws when something changes, so an old PC keeps its CPU time for the
  * game. While a game runs, a small "home" button lies on top of it for games
  * that cannot be left with the mouse.
+ *
+ * Programs with "timed" only run while kids-time has minutes left. A red clock shows them:
+ * the full circle is one hour. When they are used up, the tile shows the program with
+ * "earns", and a click starts that one.
  */
 #include <errno.h>
+#include <math.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -45,7 +50,7 @@ struct app {
 	char name[64];
 	char icon[256];
 	char command[512];
-	bool home;
+	bool home, timed, earns;
 	SDL_Texture *picture, *label;
 	int label_w, label_h;
 	SDL_Rect tile;
@@ -66,6 +71,8 @@ static int width, height;
 static bool asking;		/* the "switch off?" question is shown */
 static pid_t child;
 static int running = -1;	/* index of the app that runs */
+static long left = -1;		/* seconds for the timed programs, -1 is no limit */
+static Uint32 counted;		/* until here the time of the program is counted */
 
 /* ---- configuration ---- */
 
@@ -104,7 +111,7 @@ static bool in_path(const char *command)
 	return false;
 }
 
-/* Line: name | picture | home button (yes/no) | command. Returns the errors. */
+/* Line: name | picture | home button (yes/no), timed or earns | command. Returns the errors. */
 static int read_config(const char *file, bool all)
 {
 	FILE *f = fopen(file, "r");
@@ -116,7 +123,7 @@ static int read_config(const char *file, bool all)
 		return 1;
 	}
 	while (fgets(line, sizeof(line), f)) {
-		char *field[4], *p = trim(line);
+		char *field[4], *extra, *p = trim(line);
 		int i;
 
 		nr++;
@@ -130,7 +137,12 @@ static int read_config(const char *file, bool all)
 				*p++ = 0;
 			field[i] = trim(field[i]);
 		}
-		if (i < 4 || !*field[0] || !*field[3] || napps == MAX_APPS ||
+		extra = i < 4 ? NULL : strchr(field[2], ' ');
+		if (extra) {
+			*extra++ = 0;
+			extra = trim(extra);
+		}
+		if (i < 4 || (extra && strcmp(extra, "timed") && strcmp(extra, "earns")) || !*field[0] || !*field[3] || napps == MAX_APPS ||
 		    (strcmp(field[2], "yes") && strcmp(field[2], "no"))) {
 			fprintf(stderr, "%s:%d: not valid\n", file, nr);
 			errors++;
@@ -142,11 +154,54 @@ static int read_config(const char *file, bool all)
 		snprintf(apps[napps].name, sizeof(apps[napps].name), "%s", field[0]);
 		snprintf(apps[napps].icon, sizeof(apps[napps].icon), "%s", field[1]);
 		apps[napps].home = field[2][0] == 'y';
+		apps[napps].timed = extra && *extra == 't';
+		apps[napps].earns = extra && *extra == 'e';
 		snprintf(apps[napps].command, sizeof(apps[napps].command), "%s", field[3]);
 		napps++;
 	}
 	fclose(f);
 	return errors;
+}
+
+/* ---- time ---- */
+
+/* Without kids-time there is no limit */
+static void ask_time(const char *what, long seconds)
+{
+	char command[64], answer[32] = "";
+	FILE *p;
+
+	snprintf(command, sizeof(command), "kids-time %s %ld", what, seconds);
+	p = popen(command, "r");
+	if (p) {
+		if (!fgets(answer, sizeof(answer), p))
+			answer[0] = 0;
+		pclose(p);
+	}
+	left = answer[0] >= '0' && answer[0] <= '9' ? atol(answer) : -1;
+}
+
+/* What is left while a program runs. Written every 30 seconds and at the end. */
+static long time_left(bool write)
+{
+	long seconds = (SDL_GetTicks() - counted) / 1000;
+
+	if (write || seconds >= 30 || seconds >= left) {
+		ask_time("use", seconds);
+		counted += seconds * 1000;
+		return left;
+	}
+	return left - seconds;
+}
+
+static int earner(void)
+{
+	int i;
+
+	for (i = 0; i < napps; i++)
+		if (apps[i].earns)
+			return i;
+	return -1;
 }
 
 /* ---- pictures ---- */
@@ -306,9 +361,32 @@ static bool load_pictures(void)
 	return ok && power && yes && no && gear;
 }
 
+static SDL_FPoint on_circle(int x, int y, float r, float part)
+{
+	float a = part * 2 * (float)M_PI;
+
+	return (SDL_FPoint){x + r * SDL_sinf(a), y - r * SDL_cosf(a)};
+}
+
+static void pie(int x, int y, float r, float part, SDL_Color c)
+{
+	const int steps = 60;
+	int i;
+
+	for (i = 0; i < steps * part; i++) {
+		SDL_Vertex v[3] = {
+			{.position = {x, y}, .color = c},
+			{.position = on_circle(x, y, r, (float)i / steps), .color = c},
+			{.position = on_circle(x, y, r, SDL_min(part, (float)(i + 1) / steps)), .color = c},
+		};
+
+		SDL_RenderGeometry(ren, NULL, v, 3, NULL, 0);
+	}
+}
+
 static void draw(int hover)
 {
-	int i;
+	int i, first = earner();
 
 	SDL_RenderCopy(ren, background, NULL, NULL);
 	for (i = 0; i < napps; i++) {
@@ -319,7 +397,19 @@ static void draw(int hover)
 		round_box((SDL_Rect){t.x + 4, t.y + 6, t.w, t.h}, t.w / 8, (SDL_Color){0, 40, 80, 50});
 		round_box(t, t.w / 8, (SDL_Color){255, 255, i == running ? 170 : 255, alpha});
 		p = (SDL_Rect){t.x + (t.w - size) / 2, t.y + t.w / 10, size, size};
+		SDL_SetTextureAlphaMod(apps[i].picture, apps[i].timed && left == 0 ? 60 : 255);
 		SDL_RenderCopy(ren, apps[i].picture, NULL, &p);
+		if (apps[i].timed && left == 0 && first >= 0) {
+			SDL_Rect small = {p.x + size / 5, p.y + size / 5, size * 3 / 5, size * 3 / 5};
+
+			SDL_RenderCopy(ren, apps[first].picture, NULL, &small);
+		} else if (apps[i].timed && left > 0) {
+			int r = t.w / 9, x = t.x + t.w - r * 4 / 3, y = t.y + r * 4 / 3;
+
+			pie(x, y, r, 1, (SDL_Color){40, 60, 90, 255});
+			pie(x, y, r * 0.9f, 1, (SDL_Color){255, 255, 255, 255});
+			pie(x, y, r * 0.8f, SDL_min(1.0f, left / 3600.0f), (SDL_Color){229, 72, 77, 255});
+		}
 		l = (SDL_Rect){0, 0, apps[i].label_w, apps[i].label_h};
 		if (l.w > t.w * 9 / 10) {
 			l.h = l.h * (t.w * 9 / 10) / l.w;
@@ -370,6 +460,7 @@ static void start(int i)
 		return;
 	}
 	running = i;
+	counted = SDL_GetTicks();
 }
 
 /*
@@ -378,7 +469,8 @@ static void start(int i)
  * manager does not see it (override_redirect), so it can stay above the game.
  */
 static Display *home_dpy;
-static Window home;
+static Window home, clock_win;
+static int clock_size;
 
 /* A window can be gone before the question about it arrives. Xlib would exit. */
 static int ignore_error(Display *dpy, XErrorEvent *e)
@@ -444,6 +536,37 @@ static void draw_home(void)
 	XFillRectangle(home_dpy, home, gc, 10 * u, 14 * u, 4 * u, 6 * u);
 }
 
+/* Like a kitchen timer: the red part gets smaller */
+static void draw_clock(void)
+{
+	GC gc = DefaultGC(home_dpy, DefaultScreen(home_dpy));
+	int s = clock_size, angle = SDL_min(time_left(false), 3600) / 10;
+
+	XSetForeground(home_dpy, gc, 0xffffff);
+	XFillRectangle(home_dpy, clock_win, gc, 0, 0, s, s);
+	XSetForeground(home_dpy, gc, 0x283c5a);
+	XSetLineAttributes(home_dpy, gc, 3, LineSolid, CapButt, JoinMiter);
+	XDrawArc(home_dpy, clock_win, gc, 3, 3, s - 7, s - 7, 0, 360 * 64);
+	XSetForeground(home_dpy, gc, 0xe5484d);
+	XFillArc(home_dpy, clock_win, gc, 6, 6, s - 12, s - 12, 90 * 64, -angle * 64);
+}
+
+/* In the row of buttons of kids-videos this place is free */
+static void open_clock(void)
+{
+	XSetWindowAttributes a = {.override_redirect = True, .event_mask = ExposureMask};
+
+	home_dpy = home_dpy ? home_dpy : XOpenDisplay(NULL);
+	if (!home_dpy)
+		return;
+	clock_size = height / 12;
+	clock_win = XCreateWindow(home_dpy, DefaultRootWindow(home_dpy), width * 27 / 100 - clock_size / 2,
+				  height - clock_size - height / 28, clock_size, clock_size, 0, CopyFromParent,
+				  InputOutput, CopyFromParent, CWOverrideRedirect | CWEventMask, &a);
+	XMapRaised(home_dpy, clock_win);
+	XFlush(home_dpy);
+}
+
 static void open_home(void)
 {
 	XSetWindowAttributes a = {.override_redirect = True, .event_mask = ButtonPressMask | ExposureMask};
@@ -459,28 +582,42 @@ static void open_home(void)
 
 static void close_home(void)
 {
-	if (home) {
+	if (home)
 		XDestroyWindow(home_dpy, home);
+	if (clock_win)
+		XDestroyWindow(home_dpy, clock_win);
+	if (home || clock_win)
 		XSync(home_dpy, True);
-	}
-	home = 0;
+	home = clock_win = 0;
 }
 
-/* Keep the button on top of the game. Returns true if it was clicked. */
+/* Keep the button and the clock on top of the game. Returns true if it was clicked. */
 static bool home_clicked(void)
 {
 	bool clicked = false;
 	XEvent e;
 
-	if (!home)
+	if (!home && !clock_win)
 		return false;
 	while (XPending(home_dpy)) {
 		XNextEvent(home_dpy, &e);
-		if (e.type == Expose)
+		if (e.type == Expose && e.xexpose.window == home)
 			draw_home();
+		if (e.type == Expose && e.xexpose.window == clock_win)
+			draw_clock();
 		clicked |= e.type == ButtonPress;
 	}
-	XRaiseWindow(home_dpy, home);
+	if (home)
+		XRaiseWindow(home_dpy, home);
+	if (clock_win) {
+		static long shown;
+		long now = time_left(false) / 10;
+
+		if (now != shown)
+			draw_clock();
+		shown = now;
+		XRaiseWindow(home_dpy, clock_win);
+	}
 	XFlush(home_dpy);
 	return clicked;
 }
@@ -562,15 +699,26 @@ static void loop(void)
 				} else if (SDL_PointInRect(&p, &power_rect)) {
 					asking = true;
 				} else if (i >= 0) {
-					start(i);
+					/* It can be another day by now */
+					ask_time("left", 0);
+					if (i != SETTINGS && apps[i].timed && left == 0)
+						i = earner();
+					if (i >= 0)
+						start(i);
 					if (child && apps[i].home)
 						open_home();
+					if (child && apps[i].timed && left > 0)
+						open_clock();
 				}
 			}
 		}
 		if (!child)
 			continue;
 		if (home_clicked() && !closing) {
+			kill(-child, SIGTERM);
+			closing = SDL_GetTicks() | 1;
+		}
+		if (apps[running].timed && left >= 0 && !closing && time_left(false) == 0) {
 			kill(-child, SIGTERM);
 			closing = SDL_GetTicks() | 1;
 		}
@@ -590,6 +738,10 @@ static void loop(void)
 			kill(-child, SIGKILL);
 		if (waitpid(child, NULL, WNOHANG) == child) {
 			close_home();
+			if (apps[running].timed && left >= 0)
+				time_left(true);
+			else
+				ask_time("left", 0);
 			child = 0;
 			check_size();
 			closing = 0;
@@ -650,6 +802,7 @@ int main(int argc, char **argv)
 	}
 	SDL_GetRendererOutputSize(ren, &width, &height);
 	has_settings = in_path(apps[SETTINGS].command);
+	ask_time("left", 0);
 	layout();
 	make_background();
 	if (!load_pictures())

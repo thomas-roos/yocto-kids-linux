@@ -114,6 +114,17 @@ of the stick, in the same way as the Wi-Fi:
 Some layouts: `de` German, `at` Austrian, `ch` Swiss, `us` American, `gb` British, `fr`
 French. With a layout that does not exist, the keyboard stays German.
 
+## Time limit
+
+"Videos" and "Internet" together have 30 minutes a day. A red clock shows what is left: the
+full circle is one hour. When the time is up, the program closes, and the dog of Preschool is
+on its tile. Each bone from Preschool gives one more minute. Minutes that are left stay for the
+next day. The games have no limit.
+
+The settings (gear, page "Time") change the minutes for each day, switch the limit off, or
+give 10 minutes more. A laptop with an empty clock battery and no internet does not know that
+a new day has begun: there, use the settings or the bones.
+
 ## Videos without internet
 
 An image that you build yourself can have videos on it. In the menu, "Videos" shows a
@@ -142,6 +153,7 @@ image. When a download fails, the recipe `python3-yt-dlp` is often too old.
     tests/usb-stick.py                    # test it, needs kids-image-dev
     tests/settings.py                     # test the settings, needs kids-image-dev
     tests/videos.py                       # play a video, needs kids-image-dev with KIDS_VIDEOS
+    tests/time-limit.py                   # use up the minutes, needs kids-image-dev
     tests/ptest.py                        # tests of the recipes, needs kids-image-ptest
 
 `scripts/setup.sh unkernel` and `scripts/build.sh unkernel kids-image-dev` build the same

@@ -120,6 +120,17 @@ for i in $(seq 30); do ip addr show wlan0 | grep -q 192.168.77.1 && break; sleep
     type_text("exit\n")
     time.sleep(2)
     check(not runs("xterm") and runs("kids-settings"), "exit goes back to the settings")
+    vm.click(side, 0.285)
+    time.sleep(1.5)
+    vm.click(0.2, 0.265)
+    time.sleep(1)
+    vm.click(0.5, 0.335)
+    time.sleep(1)
+    vm.picture(OUT / "time.png")
+    check(vm.run("cat /home/xuser/.config/kids-time.daily")[1] == "60", "one hour for each day")
+    left = vm.run("cut -d' ' -f2 /home/xuser/.config/kids-time")[1]
+    check(left == "4200", "10 minutes more", left)
+
     def size():
         return vm.run("cat /home/xuser/.config/kids-screen 2> /dev/null")[1]
 

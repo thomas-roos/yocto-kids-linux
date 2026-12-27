@@ -1,0 +1,62 @@
+#!/bin/sh
+# Time for Videos and Internet: some minutes for each day, and one more for each bone that
+# Preschool gives. Minutes that are left stay for the next day.
+#   kids-time left          seconds that are left, or "no limit"
+#   kids-time use SECONDS   take them away
+#   kids-time give MINUTES  more for now
+#   kids-time daily [N]     show or set the minutes for each day, 0 is no limit
+dir=${XDG_CONFIG_HOME:-$HOME/.config}
+bones_file=${XDG_DATA_HOME:-$HOME/.local/share}/preschool/points
+state=$dir/kids-time
+
+# A damaged file counts as empty
+number() {
+    case $1 in
+        '' | *[!0-9]* | ????????*) echo "$2" ;;
+        *) echo "$1" ;;
+    esac
+}
+
+# The stick can be pulled out at any time: never leave half a file
+save() {
+    mkdir -p "$dir"
+    echo "$2" > "$1.new" && mv "$1.new" "$1"
+}
+
+word=
+[ ! -r "$state.daily" ] || read -r word < "$state.daily"
+daily=$(number "$word" 30)
+word=
+[ ! -r "$bones_file" ] || read -r word < "$bones_file"
+bones=$(number "$word" 0)
+today=$(date +%F)
+day='' left='' seen=''
+[ ! -r "$state" ] || read -r day left seen < "$state"
+old="$day $left $seen"
+left=$(number "$left" 0)
+# Bones from before the first use do not count
+seen=$(number "$seen" "$bones")
+
+# Any other day counts, also an earlier one: the clock of an old laptop can be wrong
+if [ "$day" != "$today" ] && [ "$left" -lt $((daily * 60)) ]; then left=$((daily * 60)); fi
+[ "$bones" -le "$seen" ] || left=$((left + (bones - seen) * 60))
+
+arg=$(number "$2" 0)
+case $1 in
+    left) ;;
+    use) left=$((left > arg ? left - arg : 0)) ;;
+    give) left=$((left + arg * 60)) ;;
+    daily)
+        if [ -n "$2" ]; then
+            left=$((left + (arg - daily) * 60))
+            [ "$left" -ge 0 ] || left=0
+            daily=$arg
+            save "$state.daily" "$daily"
+        fi ;;
+    *) exit 2 ;;
+esac
+[ "$old" = "$today $left $bones" ] || save "$state" "$today $left $bones"
+case $1 in
+    daily) echo "$daily" ;;
+    *) if [ "$daily" = 0 ]; then echo "no limit"; else echo "$left"; fi ;;
+esac

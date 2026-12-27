@@ -29,3 +29,31 @@ check "configuration with a pipe in the command" \
 
 check "draw the menu" kids-launcher -s "$HOME/menu.bmp" -c "$HOME/good"
 check "the picture is a bitmap" [ "$(head -c 2 "$HOME/menu.bmp")" = BM ]
+
+echo "One | videos.svg | no later | true" > "$HOME/bad"
+check "a wrong word for the time is refused" sh -c '! kids-launcher -n -c "$HOME/bad" 2> /dev/null'
+
+# Time: 30 minutes for each day, and one for each new bone
+points=$HOME/.local/share/preschool/points
+mkdir -p "${points%/*}"
+echo 200 > "$points"
+rm -f "$HOME/.config/kids-time"  # the menu above has made one
+check "old bones do not count" [ "$(kids-time left)" = 1800 ]
+check "use some minutes" [ "$(kids-time use 1000)" = 800 ]
+echo 205 > "$points"
+check "five bones are five minutes" [ "$(kids-time left)" = 1100 ]
+check "a bone counts once" [ "$(kids-time left)" = 1100 ]
+check "more for now" [ "$(kids-time give 10)" = 1700 ]
+kids-time daily 60 > /dev/null
+check "more for each day" [ "$(kids-time left)" = 3500 ]
+check "never less than nothing" [ "$(kids-time use 9999)" = 0 ]
+printf 'A | videos.svg | no timed | true\nB | internet.svg | no earns | true\n' > "$HOME/timed"
+kids-launcher -s "$HOME/empty.bmp" -c "$HOME/timed"
+sed -i 's/^[^ ]*/2020-01-01/' "$HOME/.config/kids-time"
+check "the next day starts again" [ "$(kids-time left)" = 3600 ]
+kids-launcher -s "$HOME/full.bmp" -c "$HOME/timed"
+check "the menu shows when the time is up" sh -c '! cmp -s "$HOME/empty.bmp" "$HOME/full.bmp"'
+echo "x y z" > "$HOME/.config/kids-time"
+check "a damaged file" [ "$(kids-time left)" = 3600 ]
+kids-time daily 0 > /dev/null
+check "no limit" [ "$(kids-time left)" = "no limit" ]

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Use up the minutes for Internet, and earn new ones in Preschool. Needs kids-image-dev."""
+import pathlib
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from vm import VM  # noqa: E402
+
+OUT = ROOT / "test-results/time-limit"
+OUT.mkdir(parents=True, exist_ok=True)
+failed = []
+
+
+def check(good, what, detail=""):
+    print("PASS:" if good else "FAIL:", what, "" if good else detail, flush=True)
+    if not good:
+        failed.append(what)
+
+
+with VM("kids-image-dev") as vm:
+    def runs(name):
+        return vm.run(f"pidof {name}")[0] == 0
+
+    def as_child(command):
+        # Not straight to the terminal: su writes control characters there
+        return vm.run(f"su xuser -c 'export HOME=/home/xuser; cd; {command}' > /tmp/out; cat /tmp/out")[1]
+
+    vm.login(50)
+    time.sleep(5)
+    vm.picture(OUT / "menu.png")
+    left = as_child("kids-time left")
+    check(left == "1800", "30 minutes at the first start", left)
+    internet = (0.8 if vm.run("test -e /usr/bin/kids-videos")[0] == 0 else 0.7, 0.66)
+    as_child("mkdir -p .local/share/preschool; echo 5 > .local/share/preschool/points; "
+             "echo $(date +%F) 20 5 > .config/kids-time")
+    vm.click(*internet)
+    time.sleep(8)
+    vm.picture(OUT / "clock.png")
+    check(runs("epiphany"), "Internet starts with 20 seconds left")
+    time.sleep(18)
+    vm.picture(OUT / "locked.png")
+    left = as_child("kids-time left")
+    check(not runs("epiphany") and left == "0", "it ends when the time is up", left)
+    vm.click(*internet)
+    time.sleep(5)
+    vm.picture(OUT / "earn.png")
+    check(runs("preschool") and not runs("epiphany"), "then the tile starts Preschool")
+    as_child("echo 7 > .local/share/preschool/points")
+    vm.run("killall preschool")
+    time.sleep(3)
+    left = as_child("kids-time left")
+    check(left == "120", "two bones are two minutes", left)
+    vm.picture(OUT / "earned.png")
+    vm.click(*internet)
+    time.sleep(8)
+    check(runs("epiphany"), "Internet starts again")
+    vm.click(0.978, 0.035)
+    time.sleep(6)
+    left = as_child("kids-time left")
+    check(not runs("epiphany") and 90 < int(left) < 116, "closed early, the rest stays", left)
+sys.exit(bool(failed))

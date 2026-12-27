@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /*
- * Settings for the parents: Wi-Fi, sound, keyboard and help. A sum at the start keeps
+ * Settings for the parents: Wi-Fi, sound, keyboard, help and time. A sum at the start keeps
  * small children out. What needs root is done by kids-admin behind a socket.
  */
 #include <gio/gunixsocketaddress.h>
@@ -489,6 +489,65 @@ static void help_page(void)
 	add(box, button("Open the console", G_CALLBACK(help_console), NULL));
 }
 
+/* ---- time ---- */
+
+static GtkWidget *time_text;
+
+static void time_run(const char *action, const char *minutes)
+{
+	const char *set[] = {"kids-time", action, minutes, NULL};
+	char *daily = NULL, *left = NULL, *text;
+
+	g_spawn_sync(NULL, (char **)set, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL, NULL, NULL);
+	g_spawn_command_line_sync("kids-time daily", &daily, NULL, NULL, NULL);
+	g_spawn_command_line_sync("kids-time left", &left, NULL, NULL, NULL);
+	if (!daily || !left)
+		text = g_strdup("This does not work right now.");
+	else if (!atoi(daily))
+		text = g_strdup("No limit.");
+	else
+		text = g_strdup_printf("%d minutes a day. Left now: %d minutes.", atoi(daily), (atoi(left) + 59) / 60);
+	set_text(time_text, text);
+	g_free(text);
+	g_free(daily);
+	g_free(left);
+}
+
+static void time_daily(GtkWidget *w, gpointer minutes)
+{
+	(void)w;
+	time_run("daily", minutes);
+}
+
+static void time_give(void)
+{
+	time_run("give", "10");
+}
+
+static void time_page(void)
+{
+	static const char *const choices[][2] = {
+		{"0", "No limit"}, {"15", "15 minutes"}, {"30", "30 minutes"}, {"45", "45 minutes"},
+		{"60", "1 hour"}, {"90", "1½ hours"}, {"120", "2 hours"},
+	};
+	GtkWidget *box = page("time", "Time"), *grid = gtk_grid_new();
+	guint i;
+
+	add(box, label("Time for Videos and Internet on each day. Each bone in Preschool gives one more minute. "
+		       "The games have no limit.", NULL));
+	time_text = label("", "status");
+	add(box, time_text);
+	gtk_grid_set_column_homogeneous(GTK_GRID(grid), TRUE);
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 10);
+	for (i = 0; i < G_N_ELEMENTS(choices); i++)
+		gtk_grid_attach(GTK_GRID(grid), button(choices[i][1], G_CALLBACK(time_daily), (gpointer)choices[i][0]),
+				i % 4, i / 4, 1, 1);
+	add(box, grid);
+	add(box, button("10 minutes more now", G_CALLBACK(time_give), NULL));
+	time_run("left", NULL);
+}
+
 /* ---- the sum at the start ---- */
 
 static void open_settings(void)
@@ -502,6 +561,7 @@ static void open_settings(void)
 	keyboard_page();
 	screen_page();
 	help_page();
+	time_page();
 	gtk_stack_sidebar_set_stack(GTK_STACK_SIDEBAR(side), GTK_STACK(stack));
 	gtk_box_pack_start(GTK_BOX(line), side, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(line), stack, TRUE, TRUE, 0);
