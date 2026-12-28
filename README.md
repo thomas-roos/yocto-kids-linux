@@ -1,7 +1,8 @@
 # Kids Linux
 
 A small Linux for children, for old laptops. It starts from a USB stick into a menu with
-large pictures and needs only the mouse. Built with the Yocto Project.
+large pictures and needs only the mouse, except for SuperTux, which needs the keyboard.
+Built with the Yocto Project.
 
 **[Try it in your browser](https://thomas-roos.github.io/yocto-kids-linux/)** (nothing to
 install, all of it runs in the page) or
@@ -12,7 +13,7 @@ install, all of it runs in the page) or
 | | |
 |---|---|
 | ![Tux Paint: a tree, the sun and a present, drawn with the mouse](docs/tuxpaint.png) | ![SuperTux in winter](docs/supertux.png) |
-| Tux Paint: draw, with stamps, magic and sounds | SuperTux: buttons on the screen, for the mouse |
+| Tux Paint: draw, with stamps, magic and sounds | SuperTux: jump and run with the keyboard, in the browser also with buttons on the screen |
 | ![The start screen of Pingus](docs/pingus.png) | ![Numbers: nine fields, eight numbers](docs/numbers.png) |
 | Pingus: lead the penguins home | Numbers: put them in order |
 
