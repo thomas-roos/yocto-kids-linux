@@ -69,8 +69,8 @@
                         "uri": "https://github.com/thomas-roos/meta-unkernel.git"
                     }
                 },
-                "branch": "master",
-                "rev": "3dbb6174617648975630c5d680e5001bfadf62b1"
+                "branch": "wasi-user-space",
+                "rev": "3b2ed39c7a819e6fd13f840b051f27a55d61149f"
             },
             "path": "meta-unkernel"
         }
