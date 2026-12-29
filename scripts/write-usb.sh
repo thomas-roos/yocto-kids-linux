@@ -1,15 +1,15 @@
 #!/bin/bash
-# Write an image to a USB stick and check it. EVERYTHING on the stick is lost, but --keep
+# Write an image to a USB stick. EVERYTHING on the stick is lost, but --keep
 # saves the settings of Kids Linux first and puts them back: Wi-Fi, keyboard, pictures,
-# saved games and the browser. --no-check skips reading the stick back: faster, but a bad
-# stick is not noticed.
-#   sudo scripts/write-usb.sh [--keep] [--no-check] IMAGE.wic /dev/disk/by-id/usb-...
+# saved games and the browser. --check reads the stick back at the end: slower, but it
+# notices a bad stick.
+#   sudo scripts/write-usb.sh [--keep] [--check] IMAGE.wic /dev/disk/by-id/usb-...
 set -euo pipefail
-keep='' check=1
+keep='' check=
 while :; do
     case ${1:-} in
         --keep) keep=1; shift ;;
-        --no-check) check=; shift ;;
+        --check) check=1; shift ;;
         *) break ;;
     esac
 done

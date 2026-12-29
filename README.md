@@ -40,7 +40,7 @@ Everything on the stick is lost. It needs 4 GB or more.
 2. Write it to the stick, for example with [balenaEtcher](https://etcher.balena.io/)
    (Windows, macOS, Linux). It reads the file as it is.
 
-On Linux, the script of this repository writes it and checks it:
+On Linux, the script of this repository writes it:
 
     xz -dk kids-linux-usb-VERSION.wic.xz
     ls /dev/disk/by-id/ | grep usb        # the name of the stick
@@ -50,8 +50,8 @@ For an update of a stick with Kids Linux, add `--keep` after `write-usb.sh`. It 
 Wi-Fi, the keyboard, the pictures, the saved games and the browser first, and puts them
 back at the end.
 
-Add `--no-check` to skip the check at the end. That is faster, but you will not notice when
-a bad stick has stored wrong data.
+Add `--check` to read the stick back at the end. That takes longer, but it notices when a bad
+stick has stored wrong data.
 
 Then plug it into the laptop, switch on, open the boot menu (often F12, F9 or Esc) and
 choose the USB stick.
