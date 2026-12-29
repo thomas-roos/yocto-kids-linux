@@ -33,7 +33,8 @@ check "the picture is a bitmap" [ "$(head -c 2 "$HOME/menu.bmp")" = BM ]
 echo "One | videos.svg | no later | true" > "$HOME/bad"
 check "a wrong word for the time is refused" sh -c '! kids-launcher -n -c "$HOME/bad" 2> /dev/null'
 
-# Time: 30 minutes for each day, and one for each new bone
+# Time: 30 minutes for each day, and one for each new bone. The maximum has its own tests below.
+kids-time max 0 > /dev/null
 points=$HOME/.local/share/preschool/points
 mkdir -p "${points%/*}"
 echo 200 > "$points"
@@ -57,3 +58,25 @@ echo "x y z" > "$HOME/.config/kids-time"
 check "a damaged file" [ "$(kids-time left)" = 3600 ]
 kids-time daily 0 > /dev/null
 check "no limit" [ "$(kids-time left)" = "no limit" ]
+
+# The maximum: 40 minutes used, 30 more from bones, but only 20 of them today
+rm "$HOME/.config/kids-time" "$HOME/.config/kids-time.max"
+kids-time daily 30 > /dev/null
+check "one hour is the maximum at first" [ "$(kids-time max)" = 60 ]
+echo 245 > "$points"
+kids-time left > /dev/null
+check "bones up to the maximum" [ "$(kids-time use 2400)" = 1200 ]
+check "the maximum is reached" [ "$(kids-time use 1200)" = "0 tomorrow" ]
+echo 250 > "$points"
+check "more bones do not help today" [ "$(kids-time left)" = "0 tomorrow" ]
+kids-launcher -s "$HOME/moon.bmp" -c "$HOME/timed"
+check "the menu shows it in another way" sh -c '! cmp -s "$HOME/empty.bmp" "$HOME/moon.bmp"'
+check "parents can give more" [ "$(kids-time give 10)" = 600 ]
+check "a higher maximum" [ "$(kids-time max 90 > /dev/null; kids-time left)" = 1500 ]
+check "it can be used up, too" [ "$(kids-time use 600)" = 900 ]
+sed -i 's/^[^ ]*/2020-01-01/' "$HOME/.config/kids-time"
+check "the next day has a new maximum" [ "$(kids-time left)" = 1800 ]
+kids-time daily 0 > /dev/null
+check "only the maximum" [ "$(kids-time left)" = 5400 ]
+kids-time max 0 > /dev/null
+check "no limit at all" [ "$(kids-time left)" = "no limit" ]

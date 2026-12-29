@@ -155,7 +155,10 @@ meta-unkernel.
 ## Time limit
 
 - Only the start menu knows how long a program runs. `kids-time` keeps the balance in
-  `~/.config/kids-time`: day, seconds left, bones that are counted already.
+  `~/.config/kids-time`: day, seconds left, bones that are counted already, seconds used today.
+  The last one is below zero after "10 minutes more", so that parents can go over the maximum.
+- `kids-time left` says `0 tomorrow` when the maximum is reached. The menu then does not send the
+  child to Preschool, because new bones would not help today.
 - Preschool needs no change: its file `points` has the number of all bones so far.
 - Any other date is a new day, also an earlier one: clocks of old laptops can be wrong.
 - The limit is no protection against older children: the USB stick can be read on any PC.

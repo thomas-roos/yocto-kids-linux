@@ -37,7 +37,7 @@ with VM("kids-image-dev") as vm:
     vm.login(50)
     time.sleep(5)
     # Without a limit there is no clock that moves in the pictures
-    vm.run("su xuser -c 'HOME=/home/xuser kids-time daily 0'")
+    vm.run("su xuser -c 'HOME=/home/xuser kids-time daily 0; HOME=/home/xuser kids-time max 0'")
     vm.click(0.6, 0.66)
     time.sleep(4)
     check(runs(), "Videos starts with a click")

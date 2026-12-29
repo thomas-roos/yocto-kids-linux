@@ -22,11 +22,11 @@ In games without an exit for the mouse, the red house leads back to the menu.
 
 | | |
 |---|---|
-| Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, patterns, rhymes, joining dots, painting by numbers, in five levels. Spoken in German or English |
+| Learning | [Preschool](https://github.com/thomas-roos/preschool-learning): counting, rhymes, plus and minus, pairs, mazes and more, in seven levels. Spoken in German or English |
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
 | Browser | Epiphany: starts with YouTube, **without a filter**. Stay with your children. |
 | Videos | Without internet, [on an image that you build yourself](#videos-without-internet) |
-| Time limit | [30 minutes a day](#time-limit) for videos and internet, learning gives more |
+| Time limit | [30 minutes a day](#time-limit) for videos and internet, learning gives more, up to one hour |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |
 
 The stick does not change the disk of the laptop.
@@ -126,9 +126,13 @@ full circle is one hour. When the time is up, the program closes, and the dog of
 on its tile. Each bone from Preschool gives one more minute. Minutes that are left stay for the
 next day. The games have no limit.
 
-The settings (gear, page "Time") change the minutes for each day, switch the limit off, or
-give 10 minutes more. A laptop with an empty clock battery and no internet does not know that
-a new day has begun: there, use the settings or the bones.
+One hour is the maximum for one day, also with many bones. Then the tile shows the moon: it goes
+on tomorrow, and new bones are kept until then.
+
+The settings (gear, page "Time") change the minutes for each day and the maximum, switch
+both off, or give 10 minutes more, also above the maximum. A laptop with an empty clock
+battery and no internet does not know that a new day has begun: there, use the settings or
+the bones.
 
 ## Videos without internet
 

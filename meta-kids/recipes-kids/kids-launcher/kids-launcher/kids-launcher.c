@@ -8,7 +8,8 @@
  *
  * Programs with "timed" only run while kids-time has minutes left. A red clock shows them:
  * the full circle is one hour. When they are used up, the tile shows the program with
- * "earns", and a click starts that one.
+ * "earns", and a click starts that one. After the maximum for the day it shows the moon,
+ * and a click does nothing: more bones only help tomorrow.
  */
 #include <errno.h>
 #include <math.h>
@@ -64,7 +65,7 @@ static char **args;
 static int napps;
 static SDL_Window *window;
 static SDL_Renderer *ren;
-static SDL_Texture *background, *power, *yes, *no, *gear;
+static SDL_Texture *background, *power, *yes, *no, *gear, *moon;
 static SDL_Rect power_rect, yes_rect, no_rect, gear_rect;
 static TTF_Font *font;
 static int width, height;
@@ -72,6 +73,7 @@ static bool asking;		/* the "switch off?" question is shown */
 static pid_t child;
 static int running = -1;	/* index of the app that runs */
 static long left = -1;		/* seconds for the timed programs, -1 is no limit */
+static bool tomorrow;		/* the maximum for today is reached */
 static Uint32 counted;		/* until here the time of the program is counted */
 
 /* ---- configuration ---- */
@@ -179,6 +181,7 @@ static void ask_time(const char *what, long seconds)
 		pclose(p);
 	}
 	left = answer[0] >= '0' && answer[0] <= '9' ? atol(answer) : -1;
+	tomorrow = strstr(answer, "tomorrow") != NULL;
 }
 
 /* What is left while a program runs. Written every 30 seconds and at the end. */
@@ -358,7 +361,8 @@ static bool load_pictures(void)
 	yes = to_texture(load_surface("yes.svg", yes_rect.w));
 	no = to_texture(load_surface("no.svg", no_rect.w));
 	gear = to_texture(load_surface("settings.svg", gear_rect.w));
-	return ok && power && yes && no && gear;
+	moon = to_texture(load_surface("moon.svg", size));
+	return ok && power && yes && no && gear && moon;
 }
 
 static SDL_FPoint on_circle(int x, int y, float r, float part)
@@ -399,10 +403,10 @@ static void draw(int hover)
 		p = (SDL_Rect){t.x + (t.w - size) / 2, t.y + t.w / 10, size, size};
 		SDL_SetTextureAlphaMod(apps[i].picture, apps[i].timed && left == 0 ? 60 : 255);
 		SDL_RenderCopy(ren, apps[i].picture, NULL, &p);
-		if (apps[i].timed && left == 0 && first >= 0) {
+		if (apps[i].timed && left == 0 && (tomorrow || first >= 0)) {
 			SDL_Rect small = {p.x + size / 5, p.y + size / 5, size * 3 / 5, size * 3 / 5};
 
-			SDL_RenderCopy(ren, apps[first].picture, NULL, &small);
+			SDL_RenderCopy(ren, tomorrow ? moon : apps[first].picture, NULL, &small);
 		} else if (apps[i].timed && left > 0) {
 			int r = t.w / 9, x = t.x + t.w - r * 4 / 3, y = t.y + r * 4 / 3;
 
@@ -702,7 +706,7 @@ static void loop(void)
 					/* It can be another day by now */
 					ask_time("left", 0);
 					if (i != SETTINGS && apps[i].timed && left == 0)
-						i = earner();
+						i = tomorrow ? -1 : earner();
 					if (i >= 0)
 						start(i);
 					if (child && apps[i].home)

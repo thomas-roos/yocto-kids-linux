@@ -124,12 +124,15 @@ for i in $(seq 30); do ip addr show wlan0 | grep -q 192.168.77.1 && break; sleep
     time.sleep(1.5)
     vm.click(0.2, 0.265)
     time.sleep(1)
-    vm.click(0.5, 0.335)
+    vm.click(0.76, 0.375)
+    time.sleep(1)
+    vm.click(0.5, 0.45)
     time.sleep(1)
     vm.picture(OUT / "time.png")
     check(vm.run("cat /home/xuser/.config/kids-time.daily")[1] == "60", "one hour for each day")
     left = vm.run("cut -d' ' -f2 /home/xuser/.config/kids-time")[1]
     check(left == "4200", "10 minutes more", left)
+    check(vm.run("cat /home/xuser/.config/kids-time.max")[1] == "90", "90 minutes are the maximum")
 
     def size():
         return vm.run("cat /home/xuser/.config/kids-screen 2> /dev/null")[1]

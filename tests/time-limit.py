@@ -65,4 +65,16 @@ with VM("kids-image-dev") as vm:
             break
     left = as_child("kids-time left")
     check(not runs("epiphany") and 60 < int(left) < 116, "closed early, the rest stays", left)
+
+    # 10 minutes are left, but only 20 seconds until the maximum of one hour
+    as_child("echo $(date +%F) 600 7 3580 > .config/kids-time")
+    vm.click(*internet)
+    time.sleep(26)
+    left = as_child("kids-time left")
+    check(not runs("epiphany") and left == "0 tomorrow", "it ends at the maximum for the day", left)
+    vm.picture(OUT / "tomorrow.png")
+    as_child("echo 9 > .local/share/preschool/points")
+    vm.click(*internet)
+    time.sleep(5)
+    check(not runs("epiphany") and not runs("preschool"), "then the tile does nothing, also with new bones")
 sys.exit(bool(failed))

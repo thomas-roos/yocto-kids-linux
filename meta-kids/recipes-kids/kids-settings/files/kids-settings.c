@@ -496,20 +496,29 @@ static GtkWidget *time_text;
 static void time_run(const char *action, const char *minutes)
 {
 	const char *set[] = {"kids-time", action, minutes, NULL};
-	char *daily = NULL, *left = NULL, *text;
+	char *daily = NULL, *max = NULL, *left = NULL, *text;
 
 	g_spawn_sync(NULL, (char **)set, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL, NULL, NULL);
 	g_spawn_command_line_sync("kids-time daily", &daily, NULL, NULL, NULL);
+	g_spawn_command_line_sync("kids-time max", &max, NULL, NULL, NULL);
 	g_spawn_command_line_sync("kids-time left", &left, NULL, NULL, NULL);
-	if (!daily || !left)
+	if (!daily || !max || !left)
 		text = g_strdup("This does not work right now.");
-	else if (!atoi(daily))
+	else if (g_str_has_prefix(left, "no limit"))
 		text = g_strdup("No limit.");
+	else if (!atoi(max))
+		text = g_strdup_printf("%d minutes a day, no maximum. Left now: %d minutes.", atoi(daily),
+				       (atoi(left) + 59) / 60);
+	else if (!atoi(daily))
+		text = g_strdup_printf("At most %d minutes a day. Left now: %d minutes.", atoi(max),
+				       (atoi(left) + 59) / 60);
 	else
-		text = g_strdup_printf("%d minutes a day. Left now: %d minutes.", atoi(daily), (atoi(left) + 59) / 60);
+		text = g_strdup_printf("%d minutes a day, at most %d with bones. Left now: %d minutes.", atoi(daily),
+				       atoi(max), (atoi(left) + 59) / 60);
 	set_text(time_text, text);
 	g_free(text);
 	g_free(daily);
+	g_free(max);
 	g_free(left);
 }
 
@@ -517,6 +526,12 @@ static void time_daily(GtkWidget *w, gpointer minutes)
 {
 	(void)w;
 	time_run("daily", minutes);
+}
+
+static void time_max(GtkWidget *w, gpointer minutes)
+{
+	(void)w;
+	time_run("max", minutes);
 }
 
 static void time_give(void)
@@ -530,7 +545,11 @@ static void time_page(void)
 		{"0", "No limit"}, {"15", "15 minutes"}, {"30", "30 minutes"}, {"45", "45 minutes"},
 		{"60", "1 hour"}, {"90", "1½ hours"}, {"120", "2 hours"},
 	};
-	GtkWidget *box = page("time", "Time"), *grid = gtk_grid_new();
+	/* One row, so that the page fits on a screen with 800x600 */
+	static const char *const most[][2] = {
+		{"0", "No limit"}, {"30", "30"}, {"45", "45"}, {"60", "60"}, {"90", "90"}, {"120", "120"},
+	};
+	GtkWidget *box = page("time", "Time"), *grid = gtk_grid_new(), *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
 	guint i;
 
 	add(box, label("Time for Videos and Internet on each day. Each bone in Preschool gives one more minute. "
@@ -544,6 +563,11 @@ static void time_page(void)
 		gtk_grid_attach(GTK_GRID(grid), button(choices[i][1], G_CALLBACK(time_daily), (gpointer)choices[i][0]),
 				i % 4, i / 4, 1, 1);
 	add(box, grid);
+	add(box, label("Maximum minutes for one day, also with many bones:", NULL));
+	for (i = 0; i < G_N_ELEMENTS(most); i++)
+		gtk_box_pack_start(GTK_BOX(row), button(most[i][1], G_CALLBACK(time_max), (gpointer)most[i][0]),
+				   TRUE, TRUE, 0);
+	add(box, row);
 	add(box, button("10 minutes more now", G_CALLBACK(time_give), NULL));
 	time_run("left", NULL);
 }

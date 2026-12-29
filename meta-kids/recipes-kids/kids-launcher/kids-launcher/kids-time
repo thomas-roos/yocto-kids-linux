@@ -1,10 +1,12 @@
 #!/bin/sh
 # Time for Videos and Internet: some minutes for each day, and one more for each bone that
-# Preschool gives. Minutes that are left stay for the next day.
-#   kids-time left          seconds that are left, or "no limit"
+# Preschool gives. Minutes that are left stay for the next day. The maximum for one day also
+# holds with many bones.
+#   kids-time left          seconds that are left, "0 tomorrow" after the maximum, or "no limit"
 #   kids-time use SECONDS   take them away
 #   kids-time give MINUTES  more for now
 #   kids-time daily [N]     show or set the minutes for each day, 0 is no limit
+#   kids-time max [N]       show or set the maximum for one day, 0 is no maximum
 dir=${XDG_CONFIG_HOME:-$HOME/.config}
 bones_file=${XDG_DATA_HOME:-$HOME/.local/share}/preschool/points
 state=$dir/kids-time
@@ -27,15 +29,24 @@ word=
 [ ! -r "$state.daily" ] || read -r word < "$state.daily"
 daily=$(number "$word" 30)
 word=
+[ ! -r "$state.max" ] || read -r word < "$state.max"
+max=$(number "$word" 60)
+word=
 [ ! -r "$bones_file" ] || read -r word < "$bones_file"
 bones=$(number "$word" 0)
 today=$(date +%F)
-day='' left='' seen=''
-[ ! -r "$state" ] || read -r day left seen < "$state"
-old="$day $left $seen"
+day='' left='' seen='' used=''
+[ ! -r "$state" ] || read -r day left seen used < "$state"
+old="$day $left $seen $used"
 left=$(number "$left" 0)
 # Bones from before the first use do not count
 seen=$(number "$seen" "$bones")
+# Below zero after "give": the parents can go over the maximum
+case $used in
+    -*) used=-$(number "${used#-}" 0) ;;
+    *) used=$(number "$used" 0) ;;
+esac
+[ "$day" = "$today" ] || used=0
 
 # Any other day counts, also an earlier one: the clock of an old laptop can be wrong
 if [ "$day" != "$today" ] && [ "$left" -lt $((daily * 60)) ]; then left=$((daily * 60)); fi
@@ -44,8 +55,14 @@ if [ "$day" != "$today" ] && [ "$left" -lt $((daily * 60)) ]; then left=$((daily
 arg=$(number "$2" 0)
 case $1 in
     left) ;;
-    use) left=$((left > arg ? left - arg : 0)) ;;
-    give) left=$((left + arg * 60)) ;;
+    use)
+        left=$((left > arg ? left - arg : 0))
+        used=$((used + arg)) ;;
+    give)
+        left=$((left + arg * 60))
+        # Also when more than the maximum is used already
+        [ "$max" = 0 ] || [ "$used" -le $((max * 60)) ] || used=$((max * 60))
+        used=$((used - arg * 60)) ;;
     daily)
         if [ -n "$2" ]; then
             left=$((left + (arg - daily) * 60))
@@ -53,10 +70,26 @@ case $1 in
             daily=$arg
             save "$state.daily" "$daily"
         fi ;;
+    max)
+        if [ -n "$2" ]; then
+            max=$arg
+            save "$state.max" "$max"
+        fi ;;
     *) exit 2 ;;
 esac
-[ "$old" = "$today $left $bones" ] || save "$state" "$today $left $bones"
+[ "$old" = "$today $left $bones $used" ] || save "$state" "$today $left $bones $used"
+room=$((max * 60 - used))
 case $1 in
     daily) echo "$daily" ;;
-    *) if [ "$daily" = 0 ]; then echo "no limit"; else echo "$left"; fi ;;
+    max) echo "$max" ;;
+    *)
+        if [ "$max" != 0 ] && [ "$room" -le 0 ]; then
+            echo "0 tomorrow"
+        elif [ "$max" != 0 ] && { [ "$daily" = 0 ] || [ "$room" -lt "$left" ]; }; then
+            echo "$room"
+        elif [ "$daily" = 0 ]; then
+            echo "no limit"
+        else
+            echo "$left"
+        fi ;;
 esac
