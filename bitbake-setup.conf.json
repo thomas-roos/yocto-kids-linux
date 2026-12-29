@@ -22,7 +22,7 @@
                     }
                 },
                 "branch": "master",
-                "rev": "176ee54aaf44248135a8e87238b8553f54318f36"
+                "rev": "d84f700f340b10da635f06bc29265bccdbb0dec0"
             },
             "path": "openembedded-core"
         },
@@ -34,7 +34,7 @@
                     }
                 },
                 "branch": "master",
-                "rev": "05bc2d66d5f3b3dd1121b299bbc596dea2a47e73"
+                "rev": "d6c2ba0173fcf78886d969bdff268e29461b1214"
             },
             "path": "meta-openembedded"
         },
