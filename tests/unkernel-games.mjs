@@ -6,7 +6,7 @@ import { open, sleep } from "./web.mjs";
 
 const [out = "test-results/unkernel", image = "kids-image-dev"] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const p = await open(`http://127.0.0.1:8080/unkernel-web/?image=../${image}-unkernel.rootfs.erofs&boot=1&display=1280x720&persist=0&net=0`);
+const p = await open(`http://127.0.0.1:8080/unkernel-web/?image=../${image}-unkernel-wasm32.rootfs.erofs&boot=1&display=1280x720&persist=0&net=0`);
 const root = async (command, ms = 1500) => {
   await p.type(`clear; ${command}`); await p.key("Enter", "Enter", 13, "\r"); await sleep(ms);
   return p.text();

@@ -5,3 +5,8 @@ SRC_URI:append:wasm32 = "\
 "
 # Sound through /dev/dsp: a WebAssembly program cannot do the ioctls of ALSA.
 EXTRA_OECMAKE:append:wasm32 = " -DSDL_OSS=ON"
+
+# CMake refuses a static SDL2 together with a shared SDL2_ttf. Here both are archives.
+do_install:append:wasm32() {
+    sed -i 's/INTERFACE_SDL2_SHARED "FALSE"/INTERFACE_SDL2_SHARED "TRUE"/' ${D}${libdir}/cmake/SDL2/SDL2staticTargets.cmake
+}

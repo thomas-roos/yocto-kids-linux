@@ -167,9 +167,10 @@ image. When a download fails, the recipe `python3-yt-dlp` is often too old.
     tests/time-limit.py                   # use up the minutes, needs kids-image-dev
     tests/ptest.py                        # tests of the recipes, needs kids-image-ptest
 
-`scripts/setup.sh unkernel` and `scripts/build.sh unkernel kids-image-dev` build the same
-system for the browser, with
-[meta-unkernel](https://github.com/thomas-roos/meta-unkernel).
+`scripts/setup.sh wasm32` and `scripts/build.sh wasm32 kids-image-dev` build the version for
+the browser, with [meta-unkernel](https://github.com/thomas-roos/meta-unkernel): Linux and
+every program of the image are WebAssembly there. It has the start menu and the games, but no
+internet, videos, settings and time limit. Tux Paint has no SVG stamps in it.
 
 `scripts/web.sh TAG` makes a web page of it, and the workflow `pages.yml` publishes that page
 from a release. `tests/web-page.mjs` tests it.

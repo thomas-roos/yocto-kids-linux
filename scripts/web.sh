@@ -5,8 +5,8 @@
 set -euo pipefail
 [ $# = 1 ] || { sed -n '2,4s/^# *//p' "$0"; exit 2; }
 cd "$(dirname "$0")/.."
-tag=$1 deploy=bitbake-builds/unkernel/build/tmp/deploy/images/unkernel
-image=$deploy/kids-image-unkernel.rootfs.erofs site=release/web
+tag=$1 deploy=bitbake-builds/wasm32/build/tmp/deploy/images/unkernel-wasm32
+image=$deploy/kids-image-unkernel-wasm32.rootfs.erofs site=release/web
 if grep -q "^kids-video-files " "${image%.erofs}.manifest"; then
     echo "The image has the videos of KIDS_VIDEOS. They are private: take the line out of local.conf and build again"
     exit 1

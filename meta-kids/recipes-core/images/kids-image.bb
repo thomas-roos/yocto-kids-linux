@@ -10,7 +10,7 @@ REQUIRED_DISTRO_FEATURES = "x11"
 REQUIRED_DISTRO_FEATURES:wasm32 = ""
 
 KIDS_GAMES = "pingus preschool puzzles supertux2 tuxpaint"
-KIDS_GAMES:wasm32 = "preschool"
+KIDS_GAMES:wasm32 = "pingus preschool puzzles-sdl supertux2 tuxpaint"
 
 # YouTube sends VP9 and Opus, which are free of patent fees: no H.264 and AAC
 # libepoxy opens libGLESv2 itself, so no package depends on it

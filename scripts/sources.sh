@@ -1,7 +1,7 @@
 #!/bin/bash
 # Collect the sources, patches, recipes and licenses of everything in an image that is
 # already built. They have to be published next to the image: the GPL asks for it.
-#   scripts/sources.sh qemu|unkernel IMAGE OUTPUT.tar
+#   scripts/sources.sh qemu|unkernel|wasm32 IMAGE OUTPUT.tar
 set -euo pipefail
 [ $# = 3 ] || { sed -n '2,4s/^# *//p' "$0"; exit 2; }
 cd "$(dirname "$0")/.."
@@ -12,6 +12,7 @@ deploy=$PWD/bitbake-builds/$target/build/tmp/deploy
 # The license manifests name every recipe in the image, and the boot files beside it
 machine=$target
 [ "$target" = qemu ] && machine=qemux86-64
+[ "$target" = wasm32 ] && machine=unkernel-wasm32
 licenses=$(find "$deploy/licenses" -maxdepth 2 -name "$image-$machine.rootfs-*" | sort | tail -n 1)
 [ -n "$licenses" ] || { echo "$image is not built"; exit 1; }
 mapfile -t recipes < <(sed -n 's/^RECIPE NAME: //p' "$licenses"/{license,image_license}.manifest | sort -u)

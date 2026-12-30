@@ -9,13 +9,13 @@ const CHROME = (process.env.KIDS_CHROME ?? "flatpak run --command=/app/bin/chrom
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function open(url, { width = 1300, height = 1250, port = 9333 } = {}) {
-  // Below ~/.var/app the Chrome of Flatpak may write
-  const profile = mkdtempSync(join(homedir(), ".var/app/com.google.Chrome/cache/kids-test-"));
+  // Below ~/.var/app the Chrome of Flatpak may write. KIDS_PROFILES: another folder, such as in memory
+  const profile = mkdtempSync(join(process.env.KIDS_PROFILES ?? join(homedir(), ".var/app/com.google.Chrome/cache"), "kids-test-"));
   const chrome = spawn(CHROME[0], [...CHROME.slice(1), "--headless=new", `--remote-debugging-port=${port}`,
     `--user-data-dir=${profile}`, "--no-first-run", "--mute-audio", `--window-size=${width},${height}`, "about:blank"],
     { stdio: "ignore", detached: true });
   let page;
-  for (let i = 0; i < 100 && !page; i++) {
+  for (let i = 0; i < 300 && !page; i++) {
     await sleep(200);
     page = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json(), () => [])
       .then((l) => l.find((t) => t.type === "page"));
