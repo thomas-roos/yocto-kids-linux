@@ -8,6 +8,7 @@ PTESTS_KIDS = "\
     libsdl2-pango \
     pingus \
     preschool \
+    puzzles-sdl \
     python3-yt-dlp \
     supertux2 \
     tuxpaint \

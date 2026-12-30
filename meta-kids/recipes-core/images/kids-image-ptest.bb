@@ -7,3 +7,6 @@ DESCRIPTION = "Runs with tests/ptest.py. Everybody can log in as root."
 REQUIRED_DISTRO_FEATURES += "ptest"
 
 IMAGE_INSTALL += "ptest-runner ${@' '.join(p + '-ptest' for p in d.getVar('PTESTS_KIDS').split())}"
+
+# puzzles-sdl has the same programs
+KIDS_GAMES:remove = "puzzles"
