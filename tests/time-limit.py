@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Use up the minutes for Internet, and earn new ones in Preschool. Needs kids-image-dev."""
+"""Use up the minutes for Internet and games, and earn new ones in Preschool. Needs kids-image-dev."""
 import pathlib
 import sys
 import time
@@ -77,4 +77,24 @@ with VM("kids-image-dev") as vm:
     vm.click(*internet)
     time.sleep(5)
     check(not runs("epiphany") and not runs("preschool"), "then the tile does nothing, also with new bones")
+
+    # The maximum is for the games, too. Tux Paint gets 40 seconds, with a picture that is not saved.
+    paint = (0.2, 0.27)
+    vm.click(*paint)
+    time.sleep(5)
+    check(not runs("tuxpaint"), "no game starts after the maximum")
+    as_child("echo $(date +%F) 600 9 3560 > .config/kids-time")
+    vm.click(*paint)
+    time.sleep(16)
+    vm.click(0.965, 0.23)
+    for x in (0.3, 0.4, 0.5):
+        time.sleep(1)
+        vm.click(x, 0.4)
+    vm.picture(OUT / "paint.png")
+    check(runs("tuxpaint"), "Tux Paint starts with 40 seconds left")
+    time.sleep(26)
+    vm.picture(OUT / "all-tomorrow.png")
+    left = as_child("kids-time left")
+    check(not runs("tuxpaint") and left == "0 tomorrow", "a game ends at the maximum", left)
+    check(as_child("ls .tuxpaint/saved | grep -c png") == "1", "Tux Paint has saved the picture")
 sys.exit(bool(failed))

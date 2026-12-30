@@ -26,7 +26,7 @@ In games without an exit for the mouse, the red house leads back to the menu.
 | Games | Tux Paint, Colours (Same Game), Numbers (Fifteen), Pingus, SuperTux |
 | Browser | Epiphany: starts with YouTube, **without a filter**. Stay with your children. |
 | Videos | Without internet, [on an image that you build yourself](#videos-without-internet) |
-| Time limit | [30 minutes a day](#time-limit) for videos and internet, learning gives more, up to one hour |
+| Time limit | [30 minutes a day](#time-limit) for videos and internet, learning gives more. One hour a day for everything |
 | Laptop | 64-bit CPU (the first are Pentium 4 of 2004), 1 GB of memory, 2 GB for YouTube, start from USB with BIOS |
 
 The stick does not change the disk of the laptop.
@@ -124,10 +124,11 @@ French. With a layout that does not exist, the keyboard stays German.
 "Videos" and "Internet" together have 30 minutes a day. A red clock shows what is left: the
 full circle is one hour. When the time is up, the program closes, and the dog of Preschool is
 on its tile. Each bone from Preschool gives one more minute. Minutes that are left stay for the
-next day. The games have no limit.
+next day.
 
-One hour is the maximum for one day, also with many bones. Then the tile shows the moon: it goes
-on tomorrow, and new bones are kept until then.
+One hour is the maximum for one day, for everything together: games, Preschool, videos and
+internet. Then the program closes, Tux Paint saves the picture first, and all tiles show the
+moon: it goes on tomorrow. New bones are kept until then.
 
 The settings (gear, page "Time") change the minutes for each day and the maximum, switch
 both off, or give 10 minutes more, also above the maximum. A laptop with an empty clock

@@ -513,7 +513,7 @@ static void time_run(const char *action, const char *minutes)
 		text = g_strdup_printf("At most %d minutes a day. Left now: %d minutes.", atoi(max),
 				       (atoi(left) + 59) / 60);
 	else
-		text = g_strdup_printf("%d minutes a day, at most %d with bones. Left now: %d minutes.", atoi(daily),
+		text = g_strdup_printf("%d minutes a day, at most %d with bones and games. Left now: %d minutes.", atoi(daily),
 				       atoi(max), (atoi(left) + 59) / 60);
 	set_text(time_text, text);
 	g_free(text);
@@ -553,7 +553,7 @@ static void time_page(void)
 	guint i;
 
 	add(box, label("Time for Videos and Internet on each day. Each bone in Preschool gives one more minute. "
-		       "The games have no limit.", NULL));
+		       "The games only count for the maximum.", NULL));
 	time_text = label("", "status");
 	add(box, time_text);
 	gtk_grid_set_column_homogeneous(GTK_GRID(grid), TRUE);
@@ -563,7 +563,7 @@ static void time_page(void)
 		gtk_grid_attach(GTK_GRID(grid), button(choices[i][1], G_CALLBACK(time_daily), (gpointer)choices[i][0]),
 				i % 4, i / 4, 1, 1);
 	add(box, grid);
-	add(box, label("Maximum minutes for one day, also with many bones:", NULL));
+	add(box, label("Maximum minutes for one day, for everything together:", NULL));
 	for (i = 0; i < G_N_ELEMENTS(most); i++)
 		gtk_box_pack_start(GTK_BOX(row), button(most[i][1], G_CALLBACK(time_max), (gpointer)most[i][0]),
 				   TRUE, TRUE, 0);

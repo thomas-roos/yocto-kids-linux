@@ -1,9 +1,11 @@
 #!/bin/sh
 # Time for Videos and Internet: some minutes for each day, and one more for each bone that
-# Preschool gives. Minutes that are left stay for the next day. The maximum for one day also
-# holds with many bones.
+# Preschool gives. Minutes that are left stay for the next day. The maximum for one day is for
+# all programs together, also the games.
 #   kids-time left          seconds that are left, "0 tomorrow" after the maximum, or "no limit"
 #   kids-time use SECONDS   take them away
+#   kids-time play SECONDS  the same for games: only counts for the maximum, and shows what is
+#                           left of it
 #   kids-time give MINUTES  more for now
 #   kids-time daily [N]     show or set the minutes for each day, 0 is no limit
 #   kids-time max [N]       show or set the maximum for one day, 0 is no maximum
@@ -58,6 +60,7 @@ case $1 in
     use)
         left=$((left > arg ? left - arg : 0))
         used=$((used + arg)) ;;
+    play) used=$((used + arg)) ;;
     give)
         left=$((left + arg * 60))
         # Also when more than the maximum is used already
@@ -85,7 +88,9 @@ case $1 in
     *)
         if [ "$max" != 0 ] && [ "$room" -le 0 ]; then
             echo "0 tomorrow"
-        elif [ "$max" != 0 ] && { [ "$daily" = 0 ] || [ "$room" -lt "$left" ]; }; then
+        elif [ "$max" = 0 ] && [ "$1" = play ]; then
+            echo "no limit"
+        elif [ "$max" != 0 ] && { [ "$1" = play ] || [ "$daily" = 0 ] || [ "$room" -lt "$left" ]; }; then
             echo "$room"
         elif [ "$daily" = 0 ]; then
             echo "no limit"

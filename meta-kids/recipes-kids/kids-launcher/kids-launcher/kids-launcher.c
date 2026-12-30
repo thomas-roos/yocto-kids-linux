@@ -8,8 +8,8 @@
  *
  * Programs with "timed" only run while kids-time has minutes left. A red clock shows them:
  * the full circle is one hour. When they are used up, the tile shows the program with
- * "earns", and a click starts that one. After the maximum for the day it shows the moon,
- * and a click does nothing: more bones only help tomorrow.
+ * "earns", and a click starts that one. The maximum for the day is for all programs. After it
+ * they show the moon, and a click does nothing: more bones only help tomorrow.
  */
 #include <errno.h>
 #include <math.h>
@@ -76,7 +76,7 @@ static int width, height;
 static bool asking;		/* the "switch off?" question is shown */
 static pid_t child;
 static int running = -1;	/* index of the app that runs */
-static long left = -1;		/* seconds for the timed programs, -1 is no limit */
+static long left = -1;		/* seconds for the timed programs, or for the one that runs, -1 is no limit */
 static bool tomorrow;		/* the maximum for today is reached */
 static Uint32 counted;		/* until here the time of the program is counted */
 
@@ -194,7 +194,7 @@ static long time_left(bool write)
 	long seconds = (SDL_GetTicks() - counted) / 1000;
 
 	if (write || seconds >= 30 || seconds >= left) {
-		ask_time("use", seconds);
+		ask_time(apps[running].timed ? "use" : "play", seconds);
 		counted += seconds * 1000;
 		return left;
 	}
@@ -405,9 +405,9 @@ static void draw(int hover)
 		round_box((SDL_Rect){t.x + 4, t.y + 6, t.w, t.h}, t.w / 8, (SDL_Color){0, 40, 80, 50});
 		round_box(t, t.w / 8, (SDL_Color){255, 255, i == running ? 170 : 255, alpha});
 		p = (SDL_Rect){t.x + (t.w - size) / 2, t.y + t.w / 10, size, size};
-		SDL_SetTextureAlphaMod(apps[i].picture, apps[i].timed && left == 0 ? 60 : 255);
+		SDL_SetTextureAlphaMod(apps[i].picture, tomorrow || (apps[i].timed && left == 0) ? 60 : 255);
 		SDL_RenderCopy(ren, apps[i].picture, NULL, &p);
-		if (apps[i].timed && left == 0 && (tomorrow || first >= 0)) {
+		if (tomorrow || (apps[i].timed && left == 0 && first >= 0)) {
 			SDL_Rect small = {p.x + size / 5, p.y + size / 5, size * 3 / 5, size * 3 / 5};
 
 			SDL_RenderCopy(ren, tomorrow ? moon : apps[first].picture, NULL, &small);
@@ -741,8 +741,12 @@ static void loop(void)
 				} else if (i >= 0) {
 					/* It can be another day by now */
 					ask_time("left", 0);
-					if (i != SETTINGS && apps[i].timed && left == 0)
-						i = tomorrow ? -1 : earner();
+					if (i != SETTINGS && tomorrow)
+						i = -1;
+					else if (i != SETTINGS && apps[i].timed && left == 0)
+						i = earner();
+					if (i >= 0 && i != SETTINGS && !apps[i].timed)
+						ask_time("play", 0);
 					if (i >= 0)
 						start(i);
 					if (child && apps[i].home)
@@ -758,8 +762,9 @@ static void loop(void)
 			kill(-child, SIGTERM);
 			closing = SDL_GetTicks() | 1;
 		}
-		if (apps[running].timed && left >= 0 && !closing && time_left(false) == 0) {
-			kill(-child, SIGTERM);
+		if (running != SETTINGS && left >= 0 && !closing && time_left(false) == 0) {
+			/* Tux Paint saves the picture then, without a question. It ends the others. */
+			kill(-child, SIGUSR1);
 			closing = SDL_GetTicks() | 1;
 		}
 		/*
@@ -778,10 +783,9 @@ static void loop(void)
 			kill(-child, SIGKILL);
 		if (waitpid(child, NULL, WNOHANG) == child) {
 			close_home();
-			if (apps[running].timed && left >= 0)
+			if (running != SETTINGS && left >= 0)
 				time_left(true);
-			else
-				ask_time("left", 0);
+			ask_time("left", 0);
 			child = 0;
 			check_size();
 			closing = 0;

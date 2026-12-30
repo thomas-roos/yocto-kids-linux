@@ -78,5 +78,14 @@ sed -i 's/^[^ ]*/2020-01-01/' "$HOME/.config/kids-time"
 check "the next day has a new maximum" [ "$(kids-time left)" = 1800 ]
 kids-time daily 0 > /dev/null
 check "only the maximum" [ "$(kids-time left)" = 5400 ]
+kids-time daily 30 > /dev/null
+kids-time left > /dev/null
+check "games only count for the maximum" [ "$(kids-time play 3000)" = 2400 ]
+check "the minutes for each day stay" [ "$(kids-time left)" = 1800 ]
+check "games up to the maximum" [ "$(kids-time play 2400)" = "0 tomorrow" ]
+check "then nothing else has time" [ "$(kids-time left)" = "0 tomorrow" ]
+check "parents can give more for games" [ "$(kids-time give 10 > /dev/null; kids-time play 0)" = 600 ]
 kids-time max 0 > /dev/null
+check "no maximum for games" [ "$(kids-time play 60)" = "no limit" ]
+kids-time daily 0 > /dev/null
 check "no limit at all" [ "$(kids-time left)" = "no limit" ]
