@@ -1,0 +1,41 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 30 Dec 2026 09:00:00 +0100
+Subject: [PATCH] Fix the build with clang and libc++
+
+libc++ includes fewer headers in others than libstdc++. Clang also checks a
+template that nobody uses: a shared_ptr does not convert to a plain pointer.
+
+Upstream-Status: Pending
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+--- a/src/lisp/getters.hpp	2026-12-30 09:07:47.723951603 +0100
++++ b/src/lisp/getters.hpp	2026-12-30 09:07:47.719595936 +0100
+@@ -30,7 +30,7 @@
+   if(lisp->get_list_size() != 2)
+     return false;
+   
+-  const Lisp* el = lisp->get_list_elem(1);
++  const Lisp* el = lisp->get_list_elem(1).get();
+   return get(el, val);
+ }
+ 
+--- a/src/pingus/worldmap/path.hpp	2026-12-30 09:07:47.725951638 +0100
++++ b/src/pingus/worldmap/path.hpp	2026-12-30 09:07:47.722024118 +0100
+@@ -17,6 +17,7 @@
+ #ifndef HEADER_PINGUS_PINGUS_WORLDMAP_PATH_HPP
+ #define HEADER_PINGUS_PINGUS_WORLDMAP_PATH_HPP
+ 
++#include <iterator>
+ #include <algorithm>
+ #include <vector>
+ 
+--- a/src/util/file_reader.hpp	2026-12-30 09:07:47.724951620 +0100
++++ b/src/util/file_reader.hpp	2026-12-30 09:07:47.716223692 +0100
+@@ -17,6 +17,7 @@
+ #ifndef HEADER_PINGUS_UTIL_FILE_READER_HPP
+ #define HEADER_PINGUS_UTIL_FILE_READER_HPP
+ 
++#include <string>
+ #include <memory>
+ #include <vector>
+ 

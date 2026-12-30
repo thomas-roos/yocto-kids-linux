@@ -1,0 +1,355 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 30 Dec 2026 07:30:00 +0100
+Subject: [PATCH] dummy: picture on /dev/fb0 and input of evdev
+
+SDL_VIDEODRIVER=evdev, with the same variables as the driver of SDL2 with this
+name: SDL_EVDEV_DEVICES names the devices, SDL_FB_HOME=1 shows a button that
+ends the program. For programs in WebAssembly, which can neither map the
+framebuffer nor load a library.
+
+Upstream-Status: Inappropriate [SDL 1.2 gets no new features]
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+diff --git a/src/video/dummy/SDL_nullevents.c b/src/video/dummy/SDL_nullevents.c
+index 177fc3f..bd8d388 100644
+--- a/src/video/dummy/SDL_nullevents.c
++++ b/src/video/dummy/SDL_nullevents.c
+@@ -24,6 +24,11 @@
+ /* Being a null driver, there's no event stream. We just define stubs for
+    most of the API. */
+ 
++#include <fcntl.h>
++#include <linux/input.h>
++#include <sys/ioctl.h>
++#include <unistd.h>
++
+ #include "SDL.h"
+ #include "../../events/SDL_sysevents.h"
+ #include "../../events/SDL_events_c.h"
+@@ -31,9 +36,122 @@
+ #include "SDL_nullvideo.h"
+ #include "SDL_nullevents_c.h"
+ 
++/* "CLASS:PATH,CLASS:PATH", as SDL2 has it. The class is not needed here. */
++void DUMMY_OpenEvents(_THIS)
++{
++	const char *p = SDL_getenv("SDL_EVDEV_DEVICES");
++	struct SDL_PrivateVideoData *d = this->hidden;
++
++	while ( p && *p && d->nevents < 8 ) {
++		char path[64];
++		const char *start = SDL_strchr(p, ':');
++		struct input_absinfo x, y;
++		size_t n;
++		int fd;
++
++		if ( !start ) {
++			break;
++		}
++		n = strcspn(++start, ",");
++		SDL_snprintf(path, sizeof(path), "%.*s", (int)n, start);
++		p = start[n] ? start + n + 1 : NULL;
++		fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
++		if ( fd < 0 ) {
++			continue;
++		}
++		if ( ioctl(fd, EVIOCGABS(ABS_X), &x) == 0 && ioctl(fd, EVIOCGABS(ABS_Y), &y) == 0 ) {
++			d->x_min[d->nevents] = x.minimum;
++			d->x_max[d->nevents] = x.maximum;
++			d->y_min[d->nevents] = y.minimum;
++			d->y_max[d->nevents] = y.maximum;
++		}
++		d->events[d->nevents++] = fd;
++	}
++}
++
++void DUMMY_CloseEvents(_THIS)
++{
++	while ( this->hidden->nevents > 0 ) {
++		close(this->hidden->events[--this->hidden->nevents]);
++	}
++}
++
++static void DUMMY_Button(_THIS, Uint8 state, Uint8 button)
++{
++	static Uint32 asked;
++	int x, y;
++
++	SDL_GetMouseState(&x, &y);
++	if ( state == SDL_PRESSED && DUMMY_AtHome(this, x, y) ) {
++		if ( asked && SDL_GetTicks() - asked > 4000 ) {
++			_exit(0); /* It did not listen */
++		}
++		asked = asked ? asked : SDL_GetTicks() | 1;
++		SDL_PrivateQuit();
++		return;
++	}
++	SDL_PrivateMouseButton(state, button, 0, 0);
++}
++
++/* The keys a game needs without its settings: a keyboard is not needed to play */
++static SDLKey DUMMY_Key(int code)
++{
++	switch ( code ) {
++	case KEY_ESC: return SDLK_ESCAPE;
++	case KEY_ENTER: return SDLK_RETURN;
++	case KEY_SPACE: return SDLK_SPACE;
++	case KEY_LEFT: return SDLK_LEFT;
++	case KEY_RIGHT: return SDLK_RIGHT;
++	case KEY_UP: return SDLK_UP;
++	case KEY_DOWN: return SDLK_DOWN;
++	default: return SDLK_UNKNOWN;
++	}
++}
++
+ void DUMMY_PumpEvents(_THIS)
+ {
+-	/* do nothing. */
++	struct SDL_PrivateVideoData *d = this->hidden;
++	int i;
++
++	for ( i = 0; i < d->nevents; i++ ) {
++		int dx = 0, dy = 0, ax = -1, ay = -1, x, y;
++		struct input_event e;
++
++		while ( read(d->events[i], &e, sizeof(e)) == sizeof(e) ) {
++			if ( e.type == EV_REL && e.code == REL_X ) {
++				dx += e.value;
++			} else if ( e.type == EV_REL && e.code == REL_Y ) {
++				dy += e.value;
++			} else if ( e.type == EV_ABS && e.code == ABS_X && d->x_max[i] > d->x_min[i] ) {
++				ax = (Sint64)(e.value - d->x_min[i]) * (d->fb_w - 1) / (d->x_max[i] - d->x_min[i]);
++			} else if ( e.type == EV_ABS && e.code == ABS_Y && d->y_max[i] > d->y_min[i] ) {
++				ay = (Sint64)(e.value - d->y_min[i]) * (d->fb_h - 1) / (d->y_max[i] - d->y_min[i]);
++			} else if ( e.type == EV_KEY || e.type == EV_SYN ) {
++				/* First the way to where the button is pressed */
++				if ( dx || dy ) {
++					SDL_PrivateMouseMotion(0, 1, dx, dy);
++					dx = dy = 0;
++				}
++				if ( ax >= 0 || ay >= 0 ) {
++					SDL_GetMouseState(&x, &y);
++					SDL_PrivateMouseMotion(0, 0, ax >= 0 ? ax : x, ay >= 0 ? ay : y);
++					ax = ay = -1;
++				}
++				if ( e.type == EV_KEY && e.code >= BTN_LEFT && e.code <= BTN_MIDDLE ) {
++					static const Uint8 buttons[] = { SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT, SDL_BUTTON_MIDDLE };
++
++					DUMMY_Button(this, e.value ? SDL_PRESSED : SDL_RELEASED, buttons[e.code - BTN_LEFT]);
++				} else if ( e.type == EV_KEY && e.value < 2 && DUMMY_Key(e.code) != SDLK_UNKNOWN ) {
++					SDL_keysym k;
++
++					SDL_memset(&k, 0, sizeof(k));
++					k.scancode = e.code;
++					k.sym = DUMMY_Key(e.code);
++					SDL_PrivateKeyboard(e.value ? SDL_PRESSED : SDL_RELEASED, &k);
++				}
++			}
++		}
++	}
+ }
+ 
+ void DUMMY_InitOSKeymap(_THIS)
+diff --git a/src/video/dummy/SDL_nullevents_c.h b/src/video/dummy/SDL_nullevents_c.h
+index 3b65794..85a3a51 100644
+--- a/src/video/dummy/SDL_nullevents_c.h
++++ b/src/video/dummy/SDL_nullevents_c.h
+@@ -27,6 +27,8 @@
+    of the native video subsystem (SDL_sysvideo.c)
+ */
+ extern void DUMMY_InitOSKeymap(_THIS);
++extern void DUMMY_OpenEvents(_THIS);
++extern void DUMMY_CloseEvents(_THIS);
+ extern void DUMMY_PumpEvents(_THIS);
+ 
+ /* end of SDL_nullevents_c.h ... */
+diff --git a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
+index 7e096e2..c0fdb6f 100644
+--- a/src/video/dummy/SDL_nullvideo.c
++++ b/src/video/dummy/SDL_nullvideo.c
+@@ -42,6 +42,10 @@
+ #include "../SDL_pixels_c.h"
+ #include "../../events/SDL_events_c.h"
+ 
++#include <fcntl.h>
++#include <stdio.h>
++#include <unistd.h>
++
+ #include "SDL_nullvideo.h"
+ #include "SDL_nullevents_c.h"
+ #include "SDL_nullmouse_c.h"
+@@ -69,7 +73,8 @@ static void DUMMY_UpdateRects(_THIS, int numrects, SDL_Rect *rects);
+ static int DUMMY_Available(void)
+ {
+ 	const char *envr = SDL_getenv("SDL_VIDEODRIVER");
+-	if ((envr) && (SDL_strcmp(envr, DUMMYVID_DRIVER_NAME) == 0)) {
++	/* "evdev": as the driver of SDL2 that shows its picture on /dev/fb0 */
++	if ((envr) && (SDL_strcmp(envr, DUMMYVID_DRIVER_NAME) == 0 || SDL_strcmp(envr, "evdev") == 0)) {
+ 		return(1);
+ 	}
+ 
+@@ -133,11 +138,66 @@ static SDL_VideoDevice *DUMMY_CreateDevice(int devindex)
+ }
+ 
+ VideoBootStrap DUMMY_bootstrap = {
+-	DUMMYVID_DRIVER_NAME, "SDL dummy video driver",
++	"evdev", "SDL dummy video driver",
+ 	DUMMY_Available, DUMMY_CreateDevice
+ };
+ 
+ 
++/* The picture goes to a 32 bit /dev/fb0 with write(): it cannot always be mapped */
++static int FB_Read(const char *name, int *a, int *b)
++{
++	char path[64];
++	int n = 0;
++	FILE *f;
++
++	SDL_snprintf(path, sizeof(path), "/sys/class/graphics/fb0/%s", name);
++	f = fopen(path, "r");
++	if ( f ) {
++		n = fscanf(f, "%d,%d", a, b);
++		fclose(f);
++	}
++	return(n);
++}
++
++static void FB_Write(_THIS, const char *p, size_t n, off_t at)
++{
++	ssize_t r;
++
++	/* unkernel takes 1 MiB at most */
++	while ( n && (r = pwrite(this->hidden->fb, p, n, at)) > 0 ) {
++		p += r;
++		n -= r;
++		at += r;
++	}
++}
++
++#define HOME 48
++
++/* SDL_FB_HOME=1: a red house at the top right. A click on it ends the program. */
++static void FB_DrawHome(_THIS)
++{
++	int x, y;
++
++	for ( y = 0; y < HOME; y++ ) {
++		Uint32 *p = (Uint32 *)this->hidden->buffer + (y + 8) * this->hidden->w + this->hidden->w - HOME - 8;
++
++		for ( x = 0; x < HOME; x++ ) {
++			const int side = SDL_abs(2 * x + 1 - HOME) / 2; /* from the middle */
++			const int border = x < 3 || y < 3 || x >= HOME - 3 || y >= HOME - 3;
++			const int roof = y >= 8 && y < 24 && side <= (y - 8) * 18 / 16;
++			const int wall = y >= 24 && y < 40 && side < 12 && !(y >= 28 && side < 4);
++
++			p[x] = border || roof || wall ? 0xffe5484d : 0xffffffff;
++		}
++	}
++}
++
++int DUMMY_AtHome(_THIS, int x, int y)
++{
++	return(this->hidden->home && x >= this->hidden->w - HOME - 8 && x < this->hidden->w - 8 &&
++	       y >= 8 && y < HOME + 8);
++}
++
+ int DUMMY_VideoInit(_THIS, SDL_PixelFormat *vformat)
+ {
+ 	/*
+@@ -149,6 +209,30 @@ int DUMMY_VideoInit(_THIS, SDL_PixelFormat *vformat)
+ 	vformat->BitsPerPixel = 8;
+ 	vformat->BytesPerPixel = 1;
+ 
++	this->hidden->fb = -1;
++	DUMMY_OpenEvents(this);
++	if ( SDL_strcmp(SDL_getenv("SDL_VIDEODRIVER"), "evdev") == 0 ) {
++		int bpp = 0, unused;
++
++		/* Open first: some drivers only then know the size of the display */
++		this->hidden->fb = open("/dev/fb0", O_RDWR | O_CLOEXEC);
++		if ( this->hidden->fb < 0 ) {
++			SDL_SetError("Cannot open /dev/fb0");
++			return(-1);
++		}
++		if ( FB_Read("virtual_size", &this->hidden->fb_w, &this->hidden->fb_h) != 2 ||
++		     FB_Read("stride", &this->hidden->stride, &unused) != 1 ||
++		     FB_Read("bits_per_pixel", &bpp, &unused) != 1 || bpp != 32 ) {
++			SDL_SetError("/dev/fb0 does not have 32 bits");
++			return(-1);
++		}
++		vformat->BitsPerPixel = 32;
++		vformat->BytesPerPixel = 4;
++		this->info.current_w = this->hidden->fb_w;
++		this->info.current_h = this->hidden->fb_h;
++		this->hidden->home = SDL_getenv("SDL_FB_HOME") != NULL;
++	}
++
+ 	/* We're done! */
+ 	return(0);
+ }
+@@ -164,6 +248,9 @@ SDL_Surface *DUMMY_SetVideoMode(_THIS, SDL_Surface *current,
+ 	if ( this->hidden->buffer ) {
+ 		SDL_free( this->hidden->buffer );
+ 	}
++	if ( this->hidden->fb >= 0 ) {
++		bpp = 32; /* SDL converts for a program with another format */
++	}
+ 
+ 	this->hidden->buffer = SDL_malloc(width * height * (bpp / 8));
+ 	if ( ! this->hidden->buffer ) {
+@@ -217,7 +304,23 @@ static void DUMMY_UnlockHWSurface(_THIS, SDL_Surface *surface)
+ 
+ static void DUMMY_UpdateRects(_THIS, int numrects, SDL_Rect *rects)
+ {
+-	/* do nothing. */
++	const int w = SDL_min(this->hidden->w, this->hidden->fb_w), h = SDL_min(this->hidden->h, this->hidden->fb_h);
++	int y;
++
++	if ( this->hidden->fb < 0 ) {
++		return;
++	}
++	if ( this->hidden->home ) {
++		FB_DrawHome(this);
++	}
++	if ( this->hidden->w * 4 == this->hidden->stride ) {
++		FB_Write(this, this->hidden->buffer, (size_t)h * this->hidden->stride, 0);
++		return;
++	}
++	for ( y = 0; y < h; y++ ) {
++		FB_Write(this, (char *)this->hidden->buffer + (size_t)y * this->hidden->w * 4, (size_t)w * 4,
++			 (off_t)y * this->hidden->stride);
++	}
+ }
+ 
+ int DUMMY_SetColors(_THIS, int firstcolor, int ncolors, SDL_Color *colors)
+@@ -231,6 +334,11 @@ int DUMMY_SetColors(_THIS, int firstcolor, int ncolors, SDL_Color *colors)
+ */
+ void DUMMY_VideoQuit(_THIS)
+ {
++	DUMMY_CloseEvents(this);
++	if ( this->hidden->fb >= 0 ) {
++		close(this->hidden->fb);
++		this->hidden->fb = -1;
++	}
+ 	if (this->screen->pixels != NULL)
+ 	{
+ 		SDL_free(this->screen->pixels);
+diff --git a/src/video/dummy/SDL_nullvideo.h b/src/video/dummy/SDL_nullvideo.h
+index 05c19e3..bcb6813 100644
+--- a/src/video/dummy/SDL_nullvideo.h
++++ b/src/video/dummy/SDL_nullvideo.h
+@@ -35,6 +35,14 @@
+ struct SDL_PrivateVideoData {
+     int w, h;
+     void *buffer;
++
++    int fb, fb_w, fb_h, stride;	/* /dev/fb0, or -1 */
++    int home;			/* show the button that ends the program */
++
++    int events[8], nevents;	/* of SDL_EVDEV_DEVICES */
++    int x_min[8], x_max[8], y_min[8], y_max[8];
+ };
+ 
++int DUMMY_AtHome(_THIS, int x, int y);
++
+ #endif /* _SDL_nullvideo_h */
