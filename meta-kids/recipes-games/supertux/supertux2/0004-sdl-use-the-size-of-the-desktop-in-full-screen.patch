@@ -1,0 +1,28 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 30 Dec 2026 10:50:00 +0100
+Subject: [PATCH] sdl: use the size of the desktop in full screen
+
+The picture had the size of the window from the configuration, 1280x800, until
+SDL sent a resize event. There is none when the window has the size of the
+screen from the start, as on /dev/fb0: the lower part with the on-screen
+buttons was cut off.
+
+Upstream-Status: Denied [no patches written with AI: https://github.com/SuperTux/supertux/pull/3989]
+
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+--- a/src/video/sdl/sdl_video_system.cpp
++++ b/src/video/sdl/sdl_video_system.cpp
+@@ -87,9 +87,9 @@
+ 
+   { // apply_viewport
+ #ifndef __ANDROID__
+-    Size target_size = (g_config->use_fullscreen && g_config->fullscreen_size != Size(0, 0)) ?
+-      g_config->fullscreen_size :
+-      g_config->window_size;
++    Size target_size = !g_config->use_fullscreen ? g_config->window_size :
++      g_config->fullscreen_size != Size(0, 0) ? g_config->fullscreen_size :
++      m_desktop_size;
+ #else
+     Size target_size = m_desktop_size;
+ #endif

@@ -1,0 +1,21 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 30 Dec 2026 07:20:00 +0100
+Subject: [PATCH] error_handler: no backtrace in WebAssembly
+
+musl has no execinfo.h, and a WebAssembly program cannot read its stack.
+Do the same as for Emscripten.
+
+Upstream-Status: Inappropriate [SuperTux takes no patches written with AI]
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+--- a/src/supertux/error_handler.cpp
++++ b/src/supertux/error_handler.cpp
+@@ -33,7 +33,7 @@
+ 
+ #include "util/file_system.hpp"
+ 
+-#if (defined(__unix__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__)) && !(defined(__EMSCRIPTEN__) || defined(__ANDROID__))
++#if (defined(__unix__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__)) && !(defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(__wasm__))
+ #define UNIX
+ #endif
+ 

@@ -15,13 +15,20 @@ DEPENDS = "\
     fmt freetype glew glm libogg libpng libsdl2 libsdl2-image libsdl2-ttf \
     libvorbis openal-soft physfs virtual/libgl zlib \
 "
+# No icon cache in WebAssembly: it needs GTK, and nothing shows icons of a theme there
+DEPENDS:remove:wasm32 = "\
+    gdk-pixbuf glew gtk+3 gtk-update-icon-cache-native hicolor-icon-theme virtual/libgl \
+"
+PACKAGE_WRITE_DEPS:remove:wasm32 = "gdk-pixbuf-native gtk-update-icon-cache-native"
 
 SRC_URI = "\
     https://github.com/SuperTux/supertux/releases/download/v${PV}/SuperTux-v${PV}-Source.tar.gz \
     file://0001-Add-option-mobile-controls-to-play-with-the-mouse-on.patch \
     file://0002-Include-curl.h-only-when-networking-is-enabled.patch \
+    file://0003-error_handler-no-backtrace-in-WebAssembly.patch \
     file://run-ptest \
 "
+SRC_URI:append:wasm32 = " file://0004-sdl-use-the-size-of-the-desktop-in-full-screen.patch"
 SRC_URI[sha256sum] = "c3a3813bc57b8267960e4fcc33afe5f5cb468abe2a288fe58da4f288d0d7442c"
 
 UPSTREAM_CHECK_URI = "https://github.com/SuperTux/supertux/releases"
@@ -29,6 +36,8 @@ UPSTREAM_CHECK_URI = "https://github.com/SuperTux/supertux/releases"
 S = "${UNPACKDIR}/SuperTux-v${PV}-Source"
 
 inherit cmake gtk-icon-cache pkgconfig ptest
+
+ANY_OF_DISTRO_FEATURES:wasm32 = ""
 
 PACKAGECONFIG ??= "network"
 # Add-ons from the internet. The game asks for it at the first start
@@ -49,6 +58,14 @@ do_configure:append() {
         -e 's:"${B}/data":"${datadir}/games/supertux2":' ${B}/config.h
 }
 
+# Its copy of SimpleSquirrel gets this header only with GCC's C++ library
+CXXFLAGS:append:wasm32 = " -include exception"
+
+# Without icons no icon cache, which needs GTK
+do_install:append:wasm32() {
+    rm -rf ${D}${datadir}/icons
+}
+
 do_compile_ptest() {
     cmake --build ${B} --target MD5Test AATriangleTest CollisionTest
 }
@@ -61,3 +78,4 @@ do_install_ptest() {
 
 FILES:${PN} += "${datadir}/games/supertux2 ${datadir}/metainfo"
 RDEPENDS:${PN}-ptest += "coreutils xserver-xorg-xvfb"
+RDEPENDS:${PN}-ptest:remove:wasm32 = "xserver-xorg-xvfb"

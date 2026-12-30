@@ -1,0 +1,18 @@
+#!/bin/sh
+# clang-scan-deps for clang-cross of meta-unkernel, whose name for the target clang does not know.
+# Arguments: options, "--", the compiler and its arguments.
+native=$(dirname "$(command -v clang-scan-deps)")
+n=$#
+while [ "$n" -gt 0 ]; do
+	case $1 in
+	*-clang++)
+		set -- "$@" "$native/clang++" --target=wasm32-unknown-unknown -mbulk-memory -matomics -fwasm-exceptions \
+			-D__linux__ -D__unix__ -D__linux -D__unix -D__gnu_linux__ -Qunused-arguments \
+			-stdlib++-isystem "$SYSROOT/usr/include/c++/v1" -idirafter "$SYSROOT/usr/include" ;;
+	-fstack-protector*) ;;
+	*) set -- "$@" "$1" ;;
+	esac
+	shift
+	n=$((n - 1))
+done
+exec "$native/clang-scan-deps" "$@"
