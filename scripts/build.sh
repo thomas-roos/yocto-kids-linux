@@ -1,9 +1,9 @@
 #!/bin/bash
 # Run bitbake in a build environment, without the PC going to sleep.
-# Usage: scripts/build.sh qemu|unkernel [bitbake arguments], default: kids-image
+# Usage: scripts/build.sh qemu|unkernel|wasm32 [bitbake arguments], default: kids-image
 set -eu
 cd "$(dirname "$0")/.."
-target=${1:?Usage: scripts/build.sh qemu|unkernel [bitbake arguments]}
+target=${1:?Usage: scripts/build.sh qemu|unkernel|wasm32 [bitbake arguments]}
 shift
 # init-build-env clears the arguments
 args=("${@:-kids-image}")

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Session of Kids Linux without an X server: SDL2 draws on /dev/fb0. Started by init as root.
+mkdir -p /run/kids
+chown user /run/kids
+rm -f /run/kids/poweroff
+
+# The page can bring the display a little later
+while [ ! -c /dev/fb0 ] || [ ! -e /dev/input/event0 ]; do sleep 1; done
+
+# SDL2 does not look for devices without udev. 1 is a mouse or tablet, 2 a keyboard.
+devices=
+for event in /sys/class/input/event*; do
+    class=1
+    case $(cat "$event/device/name") in *[Kk]eyboard*) class=2 ;; esac
+    devices="$devices,$class:/dev/input/${event##*/}"
+done
+
+(
+    while [ ! -e /run/kids/poweroff ]; do sleep 1; done
+    poweroff
+) &
+
+export SDL_VIDEODRIVER=evdev SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dsp
+export SDL_EVDEV_DEVICES="${devices#,}"
+while :; do
+    su user -c 'cd; exec kids-launcher'
+    sleep 1
+done

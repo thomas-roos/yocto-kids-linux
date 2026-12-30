@@ -1,6 +1,6 @@
 #!/bin/sh
 # Create the host-specific build configuration and the bitbake-setup builds.
-# Usage: scripts/setup.sh [qemu|unkernel ...], default: both
+# Usage: scripts/setup.sh [qemu|unkernel|wasm32 ...], default: all
 set -eu
 cd "$(dirname "$0")/.."
 top=$PWD/bitbake-builds
@@ -33,7 +33,7 @@ SOURCE_MIRROR_URL ?= "file://$MIRROR"
 EOF
     fi
 fi
-for target in "${@:-qemu unkernel}"; do
+for target in "${@:-qemu unkernel wasm32}"; do
     for t in $target; do
         if [ -d "$top/$t" ]; then
             ./bitbake/bin/bitbake-setup update --update-bb-conf yes --setup-dir "$top/$t"

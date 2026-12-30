@@ -6,7 +6,9 @@ SECTION = "x11"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
-DEPENDS = "libsdl2 libsdl2-image libsdl2-ttf virtual/libx11"
+DEPENDS = "libsdl2 libsdl2-image libsdl2-ttf ${X_DEPENDS}"
+X_DEPENDS = "virtual/libx11"
+X_DEPENDS:wasm32 = ""
 
 SRC_URI = "\
     file://icons \
@@ -21,13 +23,19 @@ S = "${UNPACKDIR}"
 inherit features_check pkgconfig ptest
 
 REQUIRED_DISTRO_FEATURES = "x11"
+REQUIRED_DISTRO_FEATURES:wasm32 = ""
 
 FONT = "${datadir}/fonts/ttf/LiberationSans-Bold.ttf"
+
+X_FLAGS = "x11"
+X_FLAGS:wasm32 = ""
+X_DEFINE = ""
+X_DEFINE:wasm32 = "-DKIDS_NO_X"
 
 do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -o ${B}/kids-launcher ${S}/kids-launcher.c \
         -DDATADIR='"${datadir}/kids-launcher"' -DCONFIG='"${sysconfdir}/kids-launcher.conf"' \
-        -DFONT='"${FONT}"' $(pkg-config --cflags --libs sdl2 SDL2_image SDL2_ttf x11) -lm
+        -DFONT='"${FONT}"' $(pkg-config --cflags --libs sdl2 SDL2_image SDL2_ttf ${X_FLAGS}) ${X_DEFINE} -lm
 }
 
 do_install() {
@@ -42,3 +50,4 @@ CONFFILES:${PN} = "${sysconfdir}/kids-launcher.conf"
 
 RDEPENDS:${PN} = "liberation-fonts"
 RDEPENDS:${PN}-ptest += "xserver-xorg-xvfb"
+RDEPENDS:${PN}-ptest:remove:wasm32 = "xserver-xorg-xvfb"

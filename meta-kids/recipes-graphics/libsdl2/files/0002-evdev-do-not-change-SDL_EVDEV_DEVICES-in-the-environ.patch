@@ -1,0 +1,35 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 30 Dec 2026 07:00:00 +0100
+Subject: [PATCH] evdev: do not change SDL_EVDEV_DEVICES in the environment
+
+SDL_strtokr() writes into the string it splits, here the one of getenv().
+A program started from an SDL program then gets only the first device.
+
+Upstream-Status: Pending
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+diff --git a/src/core/linux/SDL_evdev.c b/src/core/linux/SDL_evdev.c
+index de1b758..7623cd5 100644
+--- a/src/core/linux/SDL_evdev.c
++++ b/src/core/linux/SDL_evdev.c
+@@ -195,9 +195,9 @@ int SDL_EVDEV_Init(void)
+                the event device. */
+             const char *devices = SDL_getenv("SDL_EVDEV_DEVICES");
+             if (devices) {
+-                /* Assume this is the old use of the env var and it is not in
+-                   ROM. */
+-                char *rest = (char *)devices;
++                /* A copy: programs started from this one inherit the variable. */
++                char *copy = SDL_strdup(devices);
++                char *rest = copy;
+                 char *spec;
+                 while ((spec = SDL_strtokr(rest, ",", &rest))) {
+                     char *endofcls = 0;
+@@ -206,6 +206,7 @@ int SDL_EVDEV_Init(void)
+                         SDL_EVDEV_device_added(endofcls + 1, cls);
+                     }
+                 }
++                SDL_free(copy);
+             } else {
+                 /* TODO: Scan the devices manually, like a caveman */
+             }

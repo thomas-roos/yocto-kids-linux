@@ -1,0 +1,111 @@
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Tue, 29 Dec 2026 19:30:00 +0100
+Subject: [PATCH] dummy: a home button above the picture on /dev/fb0
+
+Without a window manager nothing else can draw above a program. With
+SDL_FB_HOME=1 the evdev driver shows a house, which ends the program: for
+games that cannot be left with the mouse.
+
+Upstream-Status: Inappropriate [on top of meta-unkernel's patch for /dev/fb0]
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+diff --git a/src/video/dummy/SDL_nullframebuffer.c b/src/video/dummy/SDL_nullframebuffer.c
+index 7e8bf4e..3c99cf2 100644
+--- a/src/video/dummy/SDL_nullframebuffer.c
++++ b/src/video/dummy/SDL_nullframebuffer.c
+@@ -28,7 +28,9 @@
+ #include <unistd.h>
+ #endif
+ 
++#include "SDL_timer.h"
+ #include "../SDL_sysvideo.h"
++#include "../../events/SDL_events_c.h"
+ #include "../../events/SDL_keyboard_c.h"
+ #include "../../events/SDL_mouse_c.h"
+ #include "SDL_nullframebuffer_c.h"
+@@ -95,11 +97,64 @@ static void FB_Write(const char *p, size_t n, off_t at)
+     }
+ }
+ 
++/* SDL_FB_HOME=1: a red house above the picture, at the top right. A click on it ends the program. */
++#define HOME 48
++
++static int FB_Home(void)
++{
++    static int home = -1;
++
++    if (home < 0) {
++        home = SDL_getenv("SDL_FB_HOME") != NULL;
++    }
++    return home;
++}
++
++static void FB_DrawHome(const SDL_Surface *s)
++{
++    int x, y;
++
++    if (s->w < 2 * HOME || s->h < 2 * HOME) {
++        return;
++    }
++    for (y = 0; y < HOME; y++) {
++        Uint32 *p = (Uint32 *)((Uint8 *)s->pixels + (y + 8) * s->pitch) + s->w - HOME - 8;
++
++        for (x = 0; x < HOME; x++) {
++            const int side = SDL_abs(2 * x + 1 - HOME) / 2; /* from the middle */
++            const int border = x < 3 || y < 3 || x >= HOME - 3 || y >= HOME - 3;
++            const int roof = y >= 8 && y < 24 && side <= (y - 8) * 18 / 16;
++            const int wall = y >= 24 && y < 40 && side < 12 && !(y >= 28 && side < 4);
++
++            p[x] = border || roof || wall ? 0xffe5484d : 0xffffffff;
++        }
++    }
++}
++
++static int SDLCALL FB_HomeClick(void *window, SDL_Event *e)
++{
++    static Uint32 asked;
++    const SDL_Window *w = window;
++
++    if (e->type == SDL_MOUSEBUTTONDOWN && e->button.x >= w->w - HOME - 8 && e->button.x < w->w - 8 &&
++        e->button.y >= 8 && e->button.y < HOME + 8) {
++        if (asked && SDL_GetTicks() - asked > 4000) {
++            _exit(0); /* It did not listen */
++        }
++        asked = asked ? asked : SDL_GetTicks() | 1;
++        SDL_SendQuit();
++    }
++    return 0;
++}
++
+ static void FB_Show(const SDL_Surface *s)
+ {
+     const int w = SDL_min(s->w, fb_w), h = SDL_min(s->h, fb_h);
+     int y;
+ 
++    if (FB_Home()) {
++        FB_DrawHome(s);
++    }
+     if (s->pitch == fb_stride) {
+         FB_Write(s->pixels, (size_t)h * fb_stride, 0);
+         return;
+@@ -136,6 +191,10 @@ int SDL_DUMMY_CreateWindowFramebuffer(_THIS, SDL_Window *window, Uint32 *format,
+         /* The only window: without a focus SDL drops the evdev input. */
+         SDL_SetMouseFocus(window);
+         SDL_SetKeyboardFocus(window);
++        if (FB_Home()) {
++            SDL_DelEventWatch(FB_HomeClick, window);
++            SDL_AddEventWatch(FB_HomeClick, window);
++        }
+     }
+ #endif
+     return 0;
+@@ -169,6 +228,9 @@ int SDL_DUMMY_UpdateWindowFramebuffer(_THIS, SDL_Window *window, const SDL_Rect
+ 
+ void SDL_DUMMY_DestroyWindowFramebuffer(_THIS, SDL_Window *window)
+ {
++#ifdef SDL_INPUT_LINUXEV
++    SDL_DelEventWatch(FB_HomeClick, window);
++#endif
+     SDL_Surface *surface;
+ 
+     surface = (SDL_Surface *)SDL_SetWindowData(window, DUMMY_SURFACE, NULL);

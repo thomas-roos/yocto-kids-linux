@@ -7,8 +7,10 @@ LICENSE = "MIT"
 inherit core-image features_check
 
 REQUIRED_DISTRO_FEATURES = "x11"
+REQUIRED_DISTRO_FEATURES:wasm32 = ""
 
 KIDS_GAMES = "pingus preschool puzzles supertux2 tuxpaint"
+KIDS_GAMES:wasm32 = "preschool"
 
 # YouTube sends VP9 and Opus, which are free of patent fees: no H.264 and AAC
 # libepoxy opens libGLESv2 itself, so no package depends on it
@@ -32,6 +34,9 @@ IMAGE_INSTALL = "\
     ${@d.getVar('KIDS_BROWSER_PACKAGES') if d.getBool('KIDS_BROWSER') else ''} \
     ${@'kids-video-files kids-videos' if d.getVar('KIDS_VIDEOS') else ''} \
 "
+
+# Every program is WebAssembly: no X server, no systemd
+IMAGE_INSTALL:wasm32 = "packagegroup-core-boot kids-session-fb ${KIDS_GAMES}"
 
 # Firmware for the drivers of real PCs. Left out, as it is large and only for
 # newer graphics cards: amdgpu and nvidia-gpu. These still show a picture.
@@ -76,6 +81,7 @@ KIDS_WIC_DEPENDS:qemux86-64 = "kids-keyboard:do_deploy kids-wifi:do_deploy mtool
 
 # English and German, more with IMAGE_LINGUAS:append in local.conf
 IMAGE_LINGUAS = "en-us de-de"
+IMAGE_LINGUAS:wasm32 = ""
 
 # Room for pictures and saved games
 IMAGE_ROOTFS_EXTRA_SPACE = "524288"

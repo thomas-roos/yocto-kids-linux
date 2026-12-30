@@ -21,12 +21,16 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#ifndef KIDS_NO_X
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#endif
 
 #include "SDL.h"
 #include "SDL_image.h"
+#ifndef KIDS_NO_X
 #include "SDL_syswm.h"
+#endif
 #include "SDL_ttf.h"
 
 #define MAX_APPS 24
@@ -448,6 +452,10 @@ static void start(int i)
 	sigset_t none;
 
 	snprintf(size, sizeof(size), "%dx%d", width, height);
+#ifdef KIDS_NO_X
+	/* Only one program can have /dev/fb0 open. check_size() gets it back. */
+	SDL_QuitSubSystem(SDL_INIT_VIDEO);
+#endif
 	child = fork();
 	if (child == 0) {
 		sigemptyset(&none);
@@ -455,18 +463,35 @@ static void start(int i)
 		/* A process group of its own, to end the game with all it started */
 		setsid();
 		setenv("KIDS_SCREEN", size, 1);
+#ifdef KIDS_NO_X
+		/* Our patch of SDL2 shows the button */
+		if (apps[i].home)
+			setenv("SDL_FB_HOME", "1", 1);
+#endif
 		execl("/bin/sh", "sh", "-c", apps[i].command, (char *)NULL);
 		_exit(127);
 	}
 	if (child < 0) {
 		perror("fork");
 		child = 0;
+#ifdef KIDS_NO_X
+		exit(1);	/* no screen any more: the session starts the menu again */
+#endif
 		return;
 	}
 	running = i;
 	counted = SDL_GetTicks();
 }
 
+#ifdef KIDS_NO_X
+/* unkernel-wasm32: SDL2 draws on the framebuffer, and the program that runs has it alone */
+static bool window_visible(void) { return true; }
+static void open_clock(void) {}
+static void open_home(void) {}
+static void close_home(void) {}
+/* Without a screen SDL does not wait for events */
+static bool home_clicked(void) { SDL_Delay(HOME_POLL_MS); return false; }
+#else
 /*
  * The home button is a plain X window with a connection of its own: SDL does not
  * deliver clicks on a window above the program of somebody else. The window
@@ -625,6 +650,7 @@ static bool home_clicked(void)
 	XFlush(home_dpy);
 	return clicked;
 }
+#endif
 
 static void switch_off(void)
 {
@@ -647,6 +673,15 @@ static int app_at(SDL_Point p)
 	return -1;
 }
 
+#ifdef KIDS_NO_X
+/* The program had the screen: start again. Not /proc/self/exe, that can be unkernel's helper. */
+static void check_size(void)
+{
+	SDL_Quit();
+	execvp(args[0], args);
+	exit(1);
+}
+#else
 /* The settings can change the size of the screen. All pictures depend on it: start again. */
 static void check_size(void)
 {
@@ -660,6 +695,7 @@ static void check_size(void)
 	execv("/proc/self/exe", args);
 	exit(1);
 }
+#endif
 
 static void loop(void)
 {
@@ -796,7 +832,9 @@ int main(int argc, char **argv)
 		fprintf(stderr, "SDL: %s\n", SDL_GetError());
 		return 1;
 	}
+#ifndef KIDS_NO_X
 	XSetErrorHandler(ignore_error);
+#endif
 	window = SDL_CreateWindow("kids-launcher", 0, 0, 1024, 768,
 				  shot ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 	ren = window ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE) : NULL;

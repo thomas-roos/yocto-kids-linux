@@ -26,6 +26,7 @@ inherit features_check pkgconfig ptest
 
 # libsdl2 needs a screen
 REQUIRED_DISTRO_FEATURES = "x11"
+REQUIRED_DISTRO_FEATURES:wasm32 = ""
 
 EXTRA_OEMAKE = "prefix=${prefix} FONT=${datadir}/fonts/ttf/LiberationSans-Bold.ttf"
 

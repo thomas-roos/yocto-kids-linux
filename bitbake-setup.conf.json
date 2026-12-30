@@ -129,6 +129,33 @@
                 ],
                 "setup-dir-name": "unkernel",
                 "use-full-setup-dir-name": false
+            },
+            {
+                "name": "kids-wasm32",
+                "description": "Kids Linux in a web page: every program as WebAssembly, on unkernel",
+                "bb-layers": [
+                    "openembedded-core/meta",
+                    "meta-openembedded/meta-oe",
+                    "meta-openembedded/meta-python",
+                    "meta-openembedded/meta-multimedia",
+                    "meta-openembedded/meta-networking",
+                    "meta-openembedded/meta-filesystems",
+                    "meta-openembedded/meta-gnome",
+                    "meta-qt6",
+                    "meta-games",
+                    "meta-unkernel"
+                ],
+                "bb-layers-file-relative": [
+                    "meta-kids"
+                ],
+                "oe-fragments": [
+                    "machine/unkernel-wasm32",
+                    "distro/kids-wasm",
+                    "oe-core/yocto/sstate-mirror-cdn",
+                    "oe-core/rm-work"
+                ],
+                "setup-dir-name": "wasm32",
+                "use-full-setup-dir-name": false
             }
         ]
     }
