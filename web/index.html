@@ -62,7 +62,7 @@ async function boot() {
   // Called from the click on Start: a browser allows sound only after a click
   const sound = machine.sound = createAudioOut();
   sound.resume();
-  const cpus = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 1, 4) : 1;
+  const cpus = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 1, 32) : 1;
   const vm = machine.vm = await createKernel({
     sound,
     display: { width: 1280, height: 720 },

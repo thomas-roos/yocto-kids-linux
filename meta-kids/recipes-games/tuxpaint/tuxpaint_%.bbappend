@@ -32,7 +32,6 @@ MAGIC_NAMES = "\
     use_sound which_to_tool white \
 "
 
-# The .so files stay, but empty: Tux Paint looks for the tools in their folder
 do_compile:prepend:wasm32() {
     mkdir -p ${B}/obj
     oe_runmake src/tp_magic_api.h
@@ -53,4 +52,6 @@ do_compile:prepend:wasm32() {
 # The caches of the icons and desktop files need GTK and GLib
 do_install:append:wasm32() {
     rm -rf ${D}${datadir}/icons ${D}${datadir}/applications
+    # The tools are part of the program. Tux Paint only looks for their names in this folder
+    truncate -s 0 ${D}${libdir}/tuxpaint/plugins/*.so
 }

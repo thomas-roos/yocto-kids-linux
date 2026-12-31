@@ -165,8 +165,8 @@ meta-unkernel.
 
 ## WebAssembly (machine unkernel-wasm32, configuration kids-wasm32)
 
-- The whole image is WebAssembly. Only the small base that unkernel lays over it at the
-  start (`kwbox`, `kwwasi`) is aarch64.
+- Everything is WebAssembly, also the small base that unkernel lays over the image at the
+  start. The kernel starts the programs itself, there is no helper in between.
 - There is no dlopen, OpenGL, libffi (so no GLib, GTK and Pango) and no Rust. A program
   that wants one of them needs a way without it, see the `:wasm32` lines in `meta-kids`.
 - `/dev/fb0` takes one program at a time, a second one gets "Resource busy". So the start
@@ -174,9 +174,9 @@ meta-unkernel.
 - SDL2 has a driver without X, `evdev`. SDL 1.2 (Pingus) has none, our patch adds a small
   one to its `dummy` driver, with the same variables. The sound is `/dev/dsp`.
 - "wasm trap: null function" in a C++ program: a function was missing in the list for
-  Asyncify. meta-unkernel quoted the names of C++, our patch for clang-cross corrects it.
-- `wasm-clang -shared` makes an empty library from `.c` files, without an error: give it `.o`
-  files. The linker has `--allow-multiple-definition`, so two plugins with a variable of
+  Asyncify. meta-unkernel quoted the names of C++; corrected there since v0.3.0+git-6656134.
+- `wasm-clang -shared` compiles `.c` files into the library since v0.3.0+git-6656134; before,
+  the library was empty without an error. The linker has `--allow-multiple-definition`, so two plugins with a variable of
   the same name share it when they are linked into one program.
 
 ## Videos without internet

@@ -34,7 +34,7 @@
                     }
                 },
                 "branch": "master",
-                "rev": "d6c2ba0173fcf78886d969bdff268e29461b1214"
+                "rev": "c05db65eb8cfee3f9464185fc68126bcb591ba21"
             },
             "path": "meta-openembedded"
         },
@@ -69,8 +69,8 @@
                         "uri": "https://github.com/thomas-roos/meta-unkernel.git"
                     }
                 },
-                "branch": "wasi-user-space",
-                "rev": "3b2ed39c7a819e6fd13f840b051f27a55d61149f"
+                "branch": "master",
+                "rev": "e18b88a463c6c34d5722deeb4577d9dbf1e66d1a"
             },
             "path": "meta-unkernel"
         }
