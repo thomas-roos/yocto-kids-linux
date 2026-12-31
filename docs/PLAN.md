@@ -198,7 +198,7 @@ meta-unkernel.
 
 | Change | Where | State |
 |---|---|---|
-| SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | closed on 2026-12-26: no AI, option not wanted. We keep both patches |
+| SuperTux: `--mobile-controls`, build without curl | [SuperTux 3989](https://github.com/SuperTux/supertux/pull/3989) | closed on 2026-12-26: no AI. We keep both, the option only for unkernel |
 | Recipes: SuperTux, Pingus, Tux Paint, SDL2_gfx, SDL2_Pango | [meta-games 69](https://github.com/cazfi/meta-games/pull/69) | merged on 2026-12-26, only SuperTux stays here |
 | Freeciv: Qt client only with meta-qt6. Then we can drop meta-qt6, meta-gnome stays | [meta-games 70](https://github.com/cazfi/meta-games/pull/70) | open |
 | libarchive: patch copy only for mingw32 | meta-qt6, Qt Gerrit | not sent yet, needs a Gerrit account |

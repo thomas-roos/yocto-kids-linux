@@ -46,6 +46,13 @@ do_install() {
     install -m 0644 ${S}/icons/*.svg ${D}${datadir}/kids-launcher/
 }
 
+# Only there supertux2 has the patch for this option
+do_install:append:unkernel() {
+    sed -i 's/ supertux2 .*/& --mobile-controls/' ${D}${sysconfdir}/kids-launcher.conf
+    grep -q 'mobile-controls' ${D}${sysconfdir}/kids-launcher.conf || bbfatal "supertux2 not found"
+}
+PACKAGE_ARCH:unkernel = "${MACHINE_ARCH}"
+
 CONFFILES:${PN} = "${sysconfdir}/kids-launcher.conf"
 
 RDEPENDS:${PN} = "liberation-fonts"

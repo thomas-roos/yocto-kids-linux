@@ -1,13 +1,12 @@
 SUMMARY = "Classic 2D jump'n run sidescroller game"
 DESCRIPTION = "Jump and run through the Arctic with Tux, in a style similar to the \
-original Super Mario games. The on-screen buttons can be used with a touchscreen \
-or a mouse."
+original Super Mario games."
 HOMEPAGE = "https://www.supertux.org/"
 SECTION = "games"
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE.txt;md5=d32239bcb673463ab874e80d47fae504"
 
-# meta-games has this recipe, too. Ours stays: the start menu needs --mobile-controls, and
+# meta-games has this recipe, too. Ours stays: only unkernel gets --mobile-controls, and
 # SuperTux does not take the patches.
 DEFAULT_PREFERENCE = "1"
 
@@ -23,13 +22,15 @@ PACKAGE_WRITE_DEPS:remove:wasm32 = "gdk-pixbuf-native gtk-update-icon-cache-nati
 
 SRC_URI = "\
     https://github.com/SuperTux/supertux/releases/download/v${PV}/SuperTux-v${PV}-Source.tar.gz \
-    file://0001-Add-option-mobile-controls-to-play-with-the-mouse-on.patch \
     file://0002-Include-curl.h-only-when-networking-is-enabled.patch \
     file://0003-error_handler-no-backtrace-in-WebAssembly.patch \
     file://run-ptest \
 "
 SRC_URI:append:wasm32 = " file://0004-sdl-use-the-size-of-the-desktop-in-full-screen.patch"
 SRC_URI[sha256sum] = "c3a3813bc57b8267960e4fcc33afe5f5cb468abe2a288fe58da4f288d0d7442c"
+
+# On-screen buttons, for the web page on phones and tablets
+SRC_URI:append:unkernel = " file://0001-Add-option-mobile-controls-to-play-with-the-mouse-on.patch"
 
 UPSTREAM_CHECK_URI = "https://github.com/SuperTux/supertux/releases"
 
@@ -42,6 +43,9 @@ ANY_OF_DISTRO_FEATURES:wasm32 = ""
 PACKAGECONFIG ??= "network"
 # Add-ons from the internet. The game asks for it at the first start
 PACKAGECONFIG[network] = "-DENABLE_NETWORKING=ON,-DENABLE_NETWORKING=OFF,curl"
+
+# The patch is only for this machine
+PACKAGE_ARCH:unkernel = "${MACHINE_ARCH}"
 
 # The SDL2_ttf that comes with the source is only better for Arabic
 EXTRA_OECMAKE = "\
